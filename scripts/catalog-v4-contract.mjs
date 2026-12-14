@@ -24,11 +24,10 @@ export function validateV4Catalog(value){
   const seen=new Set();
   for(const item of value.plugins){
     if(!exact(item,fields)||!validId(item.id)||item.frameworkApi!==1||!['draft','published'].includes(item.status)||!localized(item.name,120)||!localized(item.description,500)||!text(item.author,120)||item.license!=='MIT'||!Array.isArray(item.permissions)||item.permissions.length>20||new Set(item.permissions).size!==item.permissions.length||item.permissions.some(p=>typeof p!=='string'||p.length>100||!/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u.test(p)))fail('CATALOG_V4_ENTRY_INVALID');
-    // Historical public package versions stay formal; a standard-ZIP row may use
-    // the release-version grammar (including pre-releases) for the delivered
-    // package itself. Draft rows have no package path and stay on the formal rule.
+    // V4 preview rows follow the framework release grammar but have no asset
+    // identity. Only the legacy published JSON format requires a stable version.
     const zipPath=typeof item.downloadPath==='string'&&item.downloadPath.endsWith('.zip');
-    if(!(zipPath?validReleaseVersion(item.version):validVersion(item.version)))fail('CATALOG_V4_ENTRY_INVALID');
+    if(!((item.status==='draft'||zipPath)?validReleaseVersion(item.version):validVersion(item.version)))fail('CATALOG_V4_ENTRY_INVALID');
     validateV4Compatibility(item.compatibility);
     if(item.status==='published'){
       let parsed;
@@ -37,7 +36,12 @@ export function validateV4Catalog(value){
       const key=`${item.id}|${item.version}|${parsed.extension}`;
       if(seen.has(key))fail('CATALOG_DUPLICATE_ID');
       seen.add(key);
-    }else if(item.downloadPath!==null||item.sha256!==null)fail('CATALOG_PUBLICATION_INVALID');
+    }else{
+      if(item.downloadPath!==null||item.sha256!==null)fail('CATALOG_PUBLICATION_INVALID');
+      const key=`${item.id}|${item.version}|draft`;
+      if(seen.has(key))fail('CATALOG_DUPLICATE_ID');
+      seen.add(key);
+    }
   }
   return value;
 }

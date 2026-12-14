@@ -8,8 +8,25 @@ export function catalogSummary(state) {
   return { v4: published(state.v4Catalog).length };
 }
 
+// A v4 feed preserves old packages. Prefer standard ZIP packages, then the
+// newest release in that format, independently of the order in the feed.
+function latestPublished(id, state) {
+  let latest = null;
+  for (const item of published(state.v4Catalog)) {
+    if (item.id !== id) continue;
+    const zip = item.downloadPath.endsWith('.zip');
+    if (!latest || (zip !== latest.downloadPath.endsWith('.zip')
+      ? zip : compareReleaseVersions(item.version, latest.version) > 0)) latest = item;
+  }
+  return latest;
+}
+
 export function selectPluginReleases(id, state, frameworkVersion) {
-  const currentRelease = published(state.v4Catalog).find(item => item.id === id) ?? null;
+  const currentRelease = latestPublished(id, state);
+  if (!currentRelease) {
+    const preview = state.v4Catalog?.plugins.find(row => row.id === id && row.status === 'draft');
+    if (preview) return { preview, currentRelease: null, release: null };
+  }
   const compatibility = currentRelease?.compatibility;
   const currentCompatible = Boolean(compatibility?.schemaVersion === 2 &&
     compatibility.frameworkApi === 1 && parseReleaseVersion(frameworkVersion) && validSchema2Minimum(compatibility) &&
@@ -18,7 +35,7 @@ export function selectPluginReleases(id, state, frameworkVersion) {
 }
 
 export function catalogMetadata(id, state) {
-  const item = state.v4Catalog?.plugins.find(entry => entry.id === id);
+  const item = latestPublished(id, state) ?? state.v4Catalog?.plugins.find(entry => entry.id === id && entry.status === 'draft');
   return { v4: item ? { version: item.version, status: item.status } : null };
 }
 export function catalogReleaseIdentity(state){

@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { activeCatalogFiles, publicCatalogState } from './catalog-files.mjs';
-import { catalogSummary, selectPluginReleases,catalogReleaseIdentity,catalogReadbackDate } from '../src/catalog-releases.mjs';
+import { catalogSummary, selectPluginReleases,catalogReleaseIdentity } from '../src/catalog-releases.mjs';
+
 
 const root = path.resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const files = (await readdir(root,{recursive:true})).filter(file => file.endsWith('.html')).map(file=>file.replaceAll('\\','/'));
@@ -13,16 +15,53 @@ const { extensionCopy } = await import('../src/extension-copy.mjs');
 let checkedLinks = 0;
 const production = process.argv.includes('--production');
 const catalogState=await publicCatalogState(path.dirname(root));
+assert.equal(project.candidateRelease.catalogSHA256, catalogState.releaseMetadata.catalogSHA256);
+assert.equal(project.frameworkVersion, project.candidateRelease.version);
+assert.equal(project.candidateRelease.commit, project.frameworkSourcePublication.commit);
+assert.deepEqual(project.catalogPublication, catalogSummary(catalogState));
+assert.equal(catalogState.packages.length, 0, 'This site only lists previews');
+assert.equal(catalogState.v4Catalog.plugins.length, project.extensions.length);
+assert.equal(project.catalogPublication.v4, 0, 'Preview entries are not installable releases');
+assert.equal(catalogState.publications.releases.length, 1, 'Only the current release snapshot is public');
+assert.equal(catalogState.catalog.plugins.length, 0, 'The retired catalog must stay empty');
+assert.deepEqual(new Set(catalogState.v4Catalog.plugins.map(row => row.id)),new Set(project.extensions.map(row => row.id)));
 const activeFiles=activeCatalogFiles(catalogState);
+const pluginPages = project.extensions.map(({id})=>'docs/plugins/'+id.replace(/^rivetin-/u,'')+'.html');
+// Check the full output, including files that are not linked by the UI.
+const output = await readdir(root, { recursive:true, withFileTypes:true });
+const languages=['en','zh-CN','ja','fr','de','ru'];
+const languageFiles=new Map();
+for (const code of languages.slice(1)) {
+  const name='assets/'+code+'.json';
+  const body=await readFile(path.join(root,name),'utf8');
+  assert.equal(JSON.parse(body).locale,code);
+  const hash=createHash('sha256').update(body).digest('hex').slice(0,12);
+  languageFiles.set(name,'data-locale="'+code+'" data-translations="/'+name+'?v='+hash+'"');
+}
+const expectedFiles = [
+  '.nojekyll','404.html','guide.html','index.html','robots.txt','sitemap.xml',
+  'assets/mark.svg','assets/site.js','assets/styles.css',...languageFiles.keys(),
+  ...['dm-mono-400.woff2','dm-mono-500.woff2','dm-mono-OFL.txt','dm-sans-400.woff2',
+      'dm-sans-OFL.txt','fonts.css','noto-sans-sc-characters.txt','noto-sans-sc-OFL.txt',
+      'noto-sans-sc-subset.woff2'].map(name=>'assets/fonts/'+name),
+  ...activeFiles, ...pluginPages,
+];
+assert.ok(output.every(entry => entry.isDirectory() || entry.isFile()), 'Only regular web files may be served');
+assert.deepEqual(output.filter(entry=>entry.isFile()).map(entry =>
+  path.relative(root,path.join(entry.parentPath,entry.name)).split(path.sep).join('/')
+).sort(), expectedFiles.sort(), 'Unexpected files in the preview build');
 for(const name of activeFiles)assert.deepEqual(await readFile(path.join(root,name)),await readFile(path.join(catalogState.publicRoot,name)),'Deployed catalog bytes must equal reviewed source bytes');
 for(const name of ['catalog/plugins.json',...catalogState.packages.map(record=>record.path.slice(1)).filter(name=>!activeFiles.includes(name))]){
   await assert.rejects(stat(path.join(root,name)),{code:'ENOENT'},'Archived catalog files must stay out of the active site');
 }
 for (const [name, html] of documents) {
-  const chinese=name.startsWith('zh/');
-  assert.ok(html.includes(`<html lang="${chinese?'zh-CN':'en'}"`), `${name}: document language`);
-  if (!chinese) assert.doesNotMatch(html.replace(/<button[^>]*data-language-switch[^>]*>[\s\S]*?<\/button>/gu,''), /\p{Script=Han}/u, `${name}: English content`);
-  else assert.match(html,/\p{Script=Han}/u,`${name}: Chinese content`);
+  assert.ok(html.includes('<html lang="en"'),name+' defaults to English');
+  assert.deepEqual([...html.matchAll(/data-locale="([^"]+)"/gu)].map(match=>match[1]),languages);
+  assert.ok(html.includes('data-locale="en" aria-pressed="true"'));
+  assert.equal((html.match(/data-translations=/gu)??[]).length,languageFiles.size);
+  for (const attr of languageFiles.values()) assert.ok(html.includes(attr),name+' '+attr);
+  const withoutOptions=html.replace(/<button\b[^>]*data-locale="[^"]+"[^>]*>[\s\S]*?<\/button>/gu,'');
+  assert.doesNotMatch(withoutOptions,/\p{Script=Han}/u,name+' English content');
   assert.doesNotMatch(html, /https:\/\/github\.com\/sephirothchang\/smartx-extensions/u, `${name}: stale repository URL`);
   assert.match(html, /<meta name="viewport"/u, `${name}: responsive viewport`);
   assert.match(html, new RegExp(`<meta name="robots" content="${production && !name.endsWith('404.html') ? 'index,follow' : 'noindex,nofollow'}"`,'u'), `${name}: indexing mode`);
@@ -31,6 +70,7 @@ for (const [name, html] of documents) {
   assert.equal(new Set(ids).size, ids.length, `${name}: duplicate IDs`);
   for (const match of html.matchAll(/\s(?:href|src)="([^"]+)"/gu)) {
     const value = match[1];
+    assert.doesNotMatch(value, /\/downloads\/|\/releases\/download\/|\.(?:zip|tar|gz|exe|dmg|pkg)(?:[?#]|$)/iu, 'Preview must not link to artifacts');
     if (/^https:\/\//u.test(value)) {
       assert.ok(['github.com','rivetin.dev'].includes(new URL(value).hostname), `${name}: unexpected external dependency/link`);
       continue;
@@ -49,33 +89,63 @@ for (const [name, html] of documents) {
   }
   assert.doesNotMatch(html, /(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.|D:\\|C:\\Users|api[_-]?key|Bearer\s+\S+|curl\s+https?)/iu, `${name}: private data or unverified install command`);
   if (name === 'index.html') {
-    assert.equal((html.match(/class="extension-row"/gu) || []).length, 6, `${name}: extension catalog`);
-    assert.equal((html.match(/<dialog /gu) || []).length, 6, `${name}: extension details`);
-    assert.match(html, /Framework installers remain unavailable/u, `${name}: framework release status`);
+    assert.equal((html.match(/class="extension-row"/gu) || []).length, project.extensions.length, `${name}: extension catalog`);
+    assert.equal((html.match(/<dialog class="extension-dialog" /gu) || []).length, project.extensions.length, `${name}: extension details`);
+    assert.ok(html.includes('id="downloads"'));
+    const sections = ['class="hero container"', 'id="platform"', 'id="downloads"', 'id="extensions"',
+      'id="get-started"', 'class="community-section container"', '<footer '];
+    let lastIndex = -1;
+    for (const section of sections) {
+      const position = html.indexOf(section);
+      assert.ok(position > lastIndex, 'Missing or misplaced home section ' + section);
+      lastIndex = position;
+    }
+    assert.equal((html.match(/<dialog class="extension-dialog component-dialog"/gu) || []).length,4);
+    const intro = html.slice(html.indexOf('class="hero container"'),html.indexOf('id="platform"'));
+    const components = html.slice(html.indexOf('id="downloads"'),html.indexOf('id="extensions"'));
+    assert.match(intro,/A modular home for the tools that make your SmartX infrastructure easier to manage\./u);
+    assert.match(intro,/<i><\/i> Developer preview<\/span>/u);
+    assert.doesNotMatch(intro+components,/\b\d+\.\d+\.\d+\b|internal testing|unavailable/iu);
+    assert.ok(html.includes('Practical additions for everyday management.'));
+    for (const id of ['installer','framework','lcm','runtime']) {
+      assert.ok(components.includes('data-component="'+id+'"'), id+' component');
+      assert.ok(components.includes('aria-controls="component-'+id+'"') && html.includes('id="component-'+id+'"'),id+' detail dialog');
+    }
+    assert.equal((components.match(/class="component-role"/gu) || []).length,4);
+    assert.equal((components.match(/class="button download-button"/gu) || []).length,3);
+    assert.ok(html.includes('Start with<br>your environment.'));
+    assert.ok(html.includes('<span>04</span><div><h3>Create your own plugin</h3>'));
+    assert.equal((html.match(/class="feature-drawing"/gu) || []).length,6);
+    assert.doesNotMatch(html,/motion-toggle|\/rivetin\/blob\//u);
+    assert.match(html,/class="preview-status"><i><\/i> Developer preview/u);
     assert.match(html, /Not affiliated with or endorsed by SmartX/u, `${name}: project attribution`);
   }
 }
 const homepage = documents.get('index.html');
 const guide = documents.get('guide.html');
 const releaseIdentity=catalogReleaseIdentity(catalogState);
-if(releaseIdentity.status==='registered')assert.ok(homepage.includes(`<code data-catalog-release-id>${releaseIdentity.publicationId}</code>`),'Catalog ID must come from validated metadata/ledger');
-else assert.ok(homepage.includes('Catalog release ID: not registered.'),'Missing identity must not be fabricated from schema or plugin versions');
-const readbackDate=catalogReadbackDate(releaseIdentity);
-if(readbackDate)assert.ok(homepage.includes(`Publication readback recorded (UTC+08:00): <code>${readbackDate}</code>.`),'Verified readback uses the Shanghai date with an explicit timezone');
-else if(releaseIdentity.status==='registered')assert.ok(homepage.includes('Publication readback is pending.'),'Pending release must not gain a readback date');
-assert.deepEqual([...documents.keys()].sort(),['404.html','guide.html','index.html']);
+assert.equal(releaseIdentity.status,'registered');
+assert.equal(releaseIdentity.publicationId, catalogState.releaseMetadata.publicationId);
+assert.deepEqual([...documents.keys()].sort(),['404.html','guide.html','index.html',...pluginPages].sort());
+const sitemap=await readFile(path.join(root,'sitemap.xml'),'utf8');
+assert.deepEqual([...sitemap.matchAll(/<loc>https:\/\/rivetin\.dev\/([^<]*)<\/loc>/gu)].map(m=>m[1]).sort(),
+  ['', 'guide.html', ...pluginPages].sort());
 for (const [page,html] of documents) {
   assert.ok(html.includes('type="button" class="language-link" data-language-switch'),page+': in-page language control');
   assert.ok(!/href="(?:\.\.\/)?zh\//u.test(html),page+': language switching must not navigate to a separate route');
 }
 const languageData=JSON.parse(await readFile(path.join(root,'assets','zh-CN.json'),'utf8'));
 assert.equal(languageData.messages['Host access'],'主机访问');
-assert.equal(languageData.messages['Security policy'],'安全策略');
-assert.equal(languageData.richMessages['The CLI is {0}, the API prefix is {1}, plugin IDs begin with {2}, and plugin archives end in {3}. Legacy PluginKit IDs, paths, environment variables and package formats have no compatibility aliases. The CLI does not automatically import or migrate old deployments.'].match(/\{\d+\}/gu).length,4);
+assert.equal(languageData.messages['Host Terminal'],'主机终端');
+assert.equal(languageData.messages['Platform components'],'平台组件');
+for (const [key, message] of Object.entries(languageData.richMessages)) {
+  const tokens = text => (text.match(/\{\d+\}/gu) ?? []).sort();
+  assert.deepEqual(tokens(key), tokens(message), 'Missing translated inline value for ' + key);
+}
 for (const copy of extensionCopy) {
   const row=homepage.match(new RegExp(`<article class="extension-row" id="extension-${copy.key}"[\\s\\S]*?</article>`,'u'))?.[0];
   assert.ok(row?.includes(`class="badge enhancement-badge">${copy.enhancement}</span>`),`${copy.id}: functional area badge`);
-  assert.ok(!row.includes(copy.status),`${copy.id}: development status belongs in details`);
+  assert.ok(row.includes('<span>Preview</span>'), copy.id + ': preview label');
 }
 assert.equal(await readFile(path.join(root,'robots.txt'),'utf8'), production ? 'User-agent: *\nAllow: /\nSitemap: https://rivetin.dev/sitemap.xml\n' : 'User-agent: *\nDisallow: /\n');
 if (production) {
@@ -83,9 +153,12 @@ if (production) {
   assert.ok(guide.includes('<link rel="canonical" href="https://rivetin.dev/guide.html">'));
   assert.ok(documents.get('404.html').includes('<base href="/">'),'Nested missing routes must resolve error-page assets from the site root');
 }
-const summary=catalogSummary(catalogState);
+const previewCount=catalogState.v4Catalog.plugins.length;
+assert.ok(guide.includes('<code data-catalog-v4-count>'+previewCount+'</code>'),'Guide count must match the catalog');
+assert.ok(homepage.includes('All extensions <span>'+previewCount+'</span>'),'Library count must match the catalog');
 for(const html of [homepage,guide]) {
-  assert.ok(html.includes(`<code data-catalog-v4-count>${summary.v4}</code>`),'v4 count must come from the validated catalog');
+  assert.ok(html.includes('href="/catalog/v4/plugins.json"') && html.includes('href="/catalog/v4/release.json"'));
+  assert.doesNotMatch(html, /data-current-download|data-platform-download|<a\b[^>]*\sdownload[\s=>]/iu);
   assert.doesNotMatch(html,/data-catalog-v3-count|data-legacy-download|href="\/catalog\/plugins\.json"/u);
 }
 for(const extension of project.extensions) {
@@ -93,32 +166,49 @@ for(const extension of project.extensions) {
   const dialog=homepage.match(new RegExp(`<dialog[^>]*id="detail-${copy.key}"[\\s\\S]*?</dialog>`,'u'))?.[0];
   assert.ok(dialog);
   const selected=selectPluginReleases(extension.id,catalogState,project.frameworkVersion);
-  assert.equal(dialog.includes('data-current-download'),Boolean(selected.release),extension.id+': primary download must be eligible v4');
-  if(selected.release)assert.ok(dialog.includes(`href="${selected.release.downloadPath}"`));
+  assert.equal(selected.release, null);
+  assert.equal(selected.currentRelease, null);
+  assert.equal(selected.preview.status,'draft');
+  assert.equal(selected.preview.downloadPath, null);
+  assert.equal(selected.preview.sha256, null);
+  assert.equal(selected.preview.version, extension.version);
+  assert.deepEqual(selected.preview.compatibility, extension.compatibility);
+  assert.ok(dialog.includes('<code>' + extension.version + '</code>'));
+  assert.ok(dialog.includes(extension.id));
+  const page = 'docs/plugins/'+extension.id.replace(/^rivetin-/u,'')+'.html';
+  const pluginHtml = documents.get(page);
+  assert.ok(dialog.includes('href="/'+page+'"') && guide.includes('href="/'+page+'"'),extension.id+' guide links');
+  assert.ok(pluginHtml.includes('<h1>'+copy.name+'</h1>'));
+  assert.ok(pluginHtml.includes('href="/#extension-'+copy.key+'"'));
+  assert.ok(pluginHtml.includes('href="/'+page+'" aria-current="page"'));
+  assert.ok(pluginHtml.includes('<code>'+extension.version+'</code>'));
+  assert.ok(pluginHtml.includes('data-translations="/assets/zh-CN.json?v='));
+  if(production) assert.ok(pluginHtml.includes('href="https://rivetin.dev/'+page+'"'));
+  assert.ok(dialog.includes('class="button download-button button-dark"'));
+  assert.ok(homepage.includes('<code>v' + extension.version + '</code>'));
+  assert.ok(pluginHtml.includes('data-page="/'+page+'"'),extension.id+' article must match its URL');
+  assert.ok(pluginHtml.includes('<code>'+selected.preview.compatibility.frameworkMinVersion+'</code>'));
+  assert.ok(pluginHtml.includes('<code>'+selected.preview.compatibility.towerBuilds.join(', ')+'</code>'));
 }
-for(const extension of project.extensions) {
-  assert.ok(homepage.includes(extension.id),`${extension.id}: missing detail identity`);
-  assert.ok(homepage.includes(`v${extension.version} · Source`),`${extension.id}: stale homepage source version`);
-  assert.ok(guide.includes(`<code>${extension.version}</code>`),`${extension.id}: stale guide source version`);
-}
-for(const id of ['release-status','compatibility','installation','extension-workflow','ssh-channel','recovery','development']) {
+assert.ok(guide.includes('<details class="guides-tree" open>'));
+assert.ok(!guide.includes('status-table'),'Readers select plugins from the shared navigation');
+for(const id of ['release-status','compatibility','installation','extension-workflow','recovery','development']) {
   assert.ok(guide.includes(`id="${id}"`),`Missing guide section ${id}`);
 }
-assert.ok(guide.includes('data-cli-executable=".\\rivetin-windows-amd64.exe"'),'Missing Windows executable example');
-assert.ok(guide.includes('data-cli-executable="./rivetin-darwin-arm64"'),'Missing macOS executable example');
-assert.ok(guide.includes('data-cli-executable="./rivetin-linux-amd64"'),'Missing Linux executable example');
-assert.ok(guide.includes('--ssh-hostkey SHA256:&lt;VERIFIED_HOST_KEY&gt;'),'Missing explicit host trust in command examples');
-assert.equal(project.schemaVersion,2);
-assert.equal(project.candidateRelease.currentDeployment,'unverified');
-assert.equal(project.candidateRelease.status,'not-admitted');
-assert.equal(project.historicalAcceptance.reference,'docs/0.2-validation.md');
-assert.ok(guide.includes(`Historical ${project.historicalAcceptance.frameworkVersion} validation scope`));
-assert.ok(guide.includes('href="/catalog/v4/plugins.json"'));
-assert.doesNotMatch(guide,/Rivetin 0\.1\.4 has completed/u);
-assert.doesNotMatch(homepage,/Dev\/test enabled|Live UI · no samples/u);
-assert.ok(guide.includes('CloudTower 4.9.0 development/test environment only'),'Current acceptance scope must remain explicit');
-assert.ok(guide.includes('not a production or all-version guarantee'),'Acceptance must not imply general production support');
-assert.doesNotMatch(guide,/live Rivetin installation acceptance: pending|has not completed live acceptance/iu,'Stale installation acceptance');
+assert.ok(guide.includes('data-cli-executable=".\\rivetin-cli.exe"'));
+assert.ok(guide.includes('data-cli-executable="./rivetin-cli"'));
+assert.ok(guide.includes('--ssh-hostkey') && guide.includes('--verify-tls'));
+assert.equal(project.schemaVersion, 2);
+assert.equal(project.publicInstallerAvailable, false);
+assert.equal(project.candidateRelease.currentDeployment, 'test-environment');
+assert.equal(project.candidateRelease.status, 'preview');
+assert.ok(guide.includes('Downloads are currently unavailable.'));
+assert.ok(guide.includes('CloudTower 4.10.0 in a test environment'));
+assert.ok(guide.includes('CloudTower 4.9.0 passed offline checks only'));
+assert.ok(guide.includes('has not been run on a Mac'));
+for (const html of [homepage, guide]) {
+  assert.doesNotMatch(html,/0\.2\.6|\.rivetin\.json|rivetin-linux-amd64/iu);
+}
 const fontCss = await readFile(path.join(root,'assets','fonts','fonts.css'),'utf8');
 for (const match of fontCss.matchAll(/url\(([^)]+)\)/gu)) {
   assert.ok(!match[1].includes('/'), 'Fonts must be local files');
@@ -128,7 +218,8 @@ for (const file of ['dm-sans-OFL.txt','dm-mono-OFL.txt','noto-sans-sc-OFL.txt'])
   assert.match(await readFile(path.join(root,'assets','fonts',file),'utf8'),/SIL OPEN FONT LICENSE/u);
 }
 const chineseGlyphs=await readFile(path.join(root,'assets/fonts/noto-sans-sc-characters.txt'),'utf8');
-for (const source of ['src/zh-CN.mjs','src/site-v2.js']) {
+assert.ok([...('简体中文')].every(c=>chineseGlyphs.includes(c)));
+for (const source of ['dist/assets/zh-CN.json','src/site-v2.js']) {
   const text=await readFile(new URL(`../${source}`,import.meta.url),'utf8');
   for (const character of text.match(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/gu)||[]) assert.ok(chineseGlyphs.includes(character),`Update Chinese font subset for ${character} with scripts/subset-chinese-font.ps1`);
 }

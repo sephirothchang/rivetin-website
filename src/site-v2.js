@@ -1,82 +1,194 @@
-let chinese = false;
-let ui = {open:'Open navigation',close:'Close navigation',copy:'Copy',copied:'Copied',select:'Select code'};
 const languageLink = document.querySelector('[data-language-switch]');
-const englishTitle = document.title;
+const picker = languageLink.closest('.language-picker');
+const languageMenu = picker.querySelector('.language-menu');
+const languageError = picker.querySelector('.language-error');
+const choices = new Map([...picker.querySelectorAll('[data-locale]')].map(button=>[button.dataset.locale,button]));
+const englishUI = {
+  language:'Choose language', error:'Could not load this language. Select it again to retry.',
+  copied:'Copied', select:'Select code', unavailable:'Currently unavailable', pluginUnavailable:'Download unavailable',
+  count:{one:'{n} extension',other:'{n} extensions'}, view:'View {item}', copy:'Copy {item}',
+};
+let locale='en';
+let dictionary;
+let englishTitle = document.title;
 const descriptionMeta = document.querySelector('meta[name="description"]');
-const englishDescription = descriptionMeta?.content;
-let languageDictionary;
-let translationEntries;
+let englishDescription = descriptionMeta?.content;
+const translationsByRoot = new WeakMap();
+const languageFiles = new Map();
+let selection=0;
+let ui=englishUI;
 
-function loadLanguageDictionary() {
-  if (!languageDictionary) languageDictionary=fetch(new URL(languageLink?.dataset.translations||'assets/zh-CN.json',document.baseURI),{credentials:'omit',cache:'no-cache'})
-    .then(response=>{if(!response.ok)throw new Error('Language unavailable');return response.json();})
-    .catch(error=>{languageDictionary=undefined;throw error;});
-  return languageDictionary;
+async function loadLanguage(code) {
+  const file=choices.get(code).dataset.translations;
+  const abort=new AbortController();
+  const timeout=setTimeout(()=>abort.abort(),10000);
+  try {
+    const response=await fetch(file,{mode:'same-origin',credentials:'omit',redirect:'error',signal:abort.signal});
+    if (!response.ok) throw Error('Language unavailable');
+    const pack=await response.json();
+    if (pack?.locale!==code || !pack.messages || !pack.labels || !pack.richMessages ||
+        !pack.ui?.count?.other || !pack.ui.language || !pack.ui.view || !pack.ui.copy) throw Error('Unexpected language pack');
+    return pack;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
-function translated(text,dictionary) {
-  if(Object.hasOwn(dictionary.messages,text))return dictionary.messages[text];
-  if(Object.hasOwn(dictionary.labels,text))return dictionary.labels[text];
-  if(text.startsWith('View '))return '查看'+translated(text.slice(5),dictionary);
-  if(text.startsWith('Copy '))return '复制：'+translated(text.slice(5),dictionary);
+
+function translated(text) {
+  if (!dictionary) return text;
+  if (Object.hasOwn(dictionary.messages,text)) return dictionary.messages[text];
+  if (Object.hasOwn(dictionary.labels,text)) return dictionary.labels[text];
+  if (text.startsWith('View ')) return dictionary.ui.view.replace('{item}',translated(text.slice(5)));
+  if (text.startsWith('Copy ')) return dictionary.ui.copy.replace('{item}',translated(text.slice(5)));
   return text;
 }
-function collectTranslationEntries(dictionary) {
+
+function collectTranslationEntries(root) {
   const paragraphs=[];
   const richElements=new Set();
-  document.querySelectorAll('p').forEach(element=>{
-    if(!element.querySelector('code'))return;
+  for (const element of root.querySelectorAll('p')) {
+    if (!element.querySelector('code')) continue;
     const code=[];
-    const english=element.innerHTML;
-    const key=english.replace(/<code\b[^>]*>[\s\S]*?<\/code>/gu,block=>'{'+(code.push(block)-1)+'}');
-    if(!Object.hasOwn(dictionary.richMessages,key))return;
-    const chineseHtml=dictionary.richMessages[key].replace(/\{(\d+)\}/gu,(_,i)=>code[Number(i)]);
-    paragraphs.push({element,english,chineseHtml});richElements.add(element);
-  });
-  const texts=[];
-  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-  while(walker.nextNode()){
-    const node=walker.currentNode,parent=node.parentElement;
-    if(!parent||parent.closest('pre,code,script,style,[data-language-switch],.copy-code,.result-count')||richElements.has(parent.closest('p')))continue;
-    const english=node.nodeValue,key=english.trim();
-    if(key)texts.push({node,english,chineseText:english.replace(key,translated(key,dictionary))});
+    const key=[...element.childNodes].map(node=>node.nodeName==='CODE'?'{' + (code.push(node)-1) + '}':node.textContent).join('');
+    if (!Object.hasOwn(dictionary.richMessages,key)) continue;
+    paragraphs.push({element,key,code});
+    richElements.add(element);
   }
-  const attributes=[...document.querySelectorAll('[aria-label]')].filter(element=>element!==languageLink&&element!==mobileButton).map(element=>({element,english:element.getAttribute('aria-label')}));
+  const texts=[];
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node=walker.currentNode,parent=node.parentElement;
+    if (!parent || parent.closest('pre,code,script,style,.language-picker,.copy-code,.result-count,.download-result') ||
+        richElements.has(parent.closest('p'))) continue;
+    const english=node.nodeValue,key=english.trim();
+    if (key) texts.push({node,english,key});
+  }
+  const attributes=[root,...root.querySelectorAll('[aria-label]')]
+    .filter(element=>element.hasAttribute('aria-label') && !element.closest('.language-picker') && element!==mobileButton)
+    .map(element=>({element,english:element.getAttribute('aria-label')}));
   return {paragraphs,texts,attributes};
 }
-function updateLocaleUI() {
-  ui=chinese?{open:'打开导航',close:'关闭导航',copy:'复制',copied:'已复制',select:'选择代码'}:{open:'Open navigation',close:'Close navigation',copy:'Copy',copied:'Copied',select:'Select code'};
-  mobileButton?.setAttribute('aria-label',mobileButton.getAttribute('aria-expanded')==='true'?ui.close:ui.open);
-  const count=document.querySelector('.result-count');
-  if(count){const visible=[...document.querySelectorAll('.extension-row')].filter(row=>!row.hidden).length;count.textContent=chinese?visible+' 个扩展':visible+' extension'+(visible===1?'':'s');}
-  document.querySelectorAll('.copy-code').forEach(button=>{button.textContent=ui[button.dataset.copyState||'copy'];});
-  if(languageLink){languageLink.textContent=chinese?'EN':'中文';languageLink.setAttribute('aria-label',chinese?'Switch to English':'Switch to Chinese');}
+
+function translateRoot(root) {
+  let entries=translationsByRoot.get(root);
+  if (!entries) {
+    if (!dictionary) return;
+    entries=collectTranslationEntries(root);
+    translationsByRoot.set(root,entries);
+  }
+  // Translations are plain text. Only existing code nodes fill the numbered
+  // slots, so switching languages cannot create markup or change commands.
+  for (const {element,key,code} of entries.paragraphs) {
+    const value=dictionary?.richMessages[key] ?? key;
+    element.replaceChildren(...value.split(/\{(\d+)\}/u).map((part,i)=>i%2 ? code[Number(part)] : part));
+  }
+  for (const {node,english,key} of entries.texts) node.nodeValue=english.replace(key,()=>translated(key));
+  for (const {element,english} of entries.attributes) element.setAttribute('aria-label',translated(english));
 }
-async function setLanguage(locale,remember=true) {
-  const nextChinese=locale==='zh-CN';
-  if(nextChinese===chinese)return;
-  const dictionary=await loadLanguageDictionary();
-  if(!translationEntries)translationEntries=collectTranslationEntries(dictionary);
-  const anchor=[...document.querySelectorAll('.hero-title,.feature,.extension-row,.section-heading,.docs-content h1,.docs-content h2,.docs-content p,.code-block')].map(element=>({element,rect:element.getBoundingClientRect()})).filter(({rect})=>rect.bottom>100&&rect.top<innerHeight).sort((a,b)=>Math.abs(a.rect.top-110)-Math.abs(b.rect.top-110))[0]?.element;
-  const anchorTop=anchor?.getBoundingClientRect().top;
-  const previousScroll=scrollY;
-  translationEntries.paragraphs.forEach(({element,english,chineseHtml})=>{element.innerHTML=nextChinese?chineseHtml:english;});
-  translationEntries.texts.forEach(({node,english,chineseText})=>{node.nodeValue=nextChinese?chineseText:english;});
-  translationEntries.attributes.forEach(({element,english})=>element.setAttribute('aria-label',nextChinese?translated(english,dictionary):english));
-  chinese=nextChinese;
-  document.documentElement.lang=chinese?'zh-CN':'en';
-  document.title=chinese?translated(englishTitle,dictionary):englishTitle;
-  if(descriptionMeta)descriptionMeta.content=chinese?translated(englishDescription,dictionary):englishDescription;
+function updatePageTitle() {
+  document.title=translated(englishTitle);
+  if (descriptionMeta) descriptionMeta.content=translated(englishDescription);
+}
+function updateCount() {
+  const count=document.querySelector('.result-count');
+  if (!count) return;
+  const n=document.querySelectorAll('.extension-row:not([hidden])').length;
+  const form=new Intl.PluralRules(locale).select(n);
+  count.textContent=(ui.count[form]??ui.count.other).replace('{n}',String(n));
+}
+function updateLocaleUI() {
+  ui={...(dictionary?.ui??englishUI),open:translated('Open navigation'),close:translated('Close navigation'),copy:translated('Copy')};
+  mobileButton?.setAttribute('aria-label',mobileButton.getAttribute('aria-expanded')==='true'?ui.close:ui.open);
+  updateCount();
+  document.querySelectorAll('.copy-code').forEach(button=>{button.textContent=ui[button.dataset.copyState||'copy'];});
+  document.querySelectorAll('.download-button.is-unavailable').forEach(showDownloadStatus);
+  languageLink.title=ui.language;
+  languageLink.setAttribute('aria-label',ui.language);
+  for (const [code,button] of choices) button.setAttribute('aria-pressed',String(code===locale));
+}
+async function setLanguage(code,remember=true) {
+  if (!choices.has(code)) return;
+  const request=++selection;
+  // A saved language may finish loading while the browser is still scrolling
+  // to a fragment. Retain that destination only on a fresh navigation.
+  const fragment=!remember && location.hash && performance.getEntriesByType?.('navigation')[0]?.type==='navigate'
+    ? document.getElementById(location.hash.slice(1)) : null;
+  languageError.hidden=true;
+  languageMenu.setAttribute('aria-busy','true');
+  try {
+    if (code!=='en' && !languageFiles.has(code)) {
+      languageFiles.set(code,loadLanguage(code).catch(error=>{languageFiles.delete(code);throw error;}));
+    }
+    const pack=await languageFiles.get(code);
+    if (request!==selection) return;
+    if (code!==locale) applyLanguage(code,pack);
+    if (fragment) {
+      // Wait until the translated text has actually been laid out. Otherwise
+      // a late font swap or the browser's initial scroll can displace the target.
+      if (document.readyState!=='complete') await new Promise(resolve=>window.addEventListener('load',resolve,{once:true}));
+      if (window.requestAnimationFrame) await new Promise(resolve=>window.requestAnimationFrame(resolve));
+      await document.fonts?.ready;
+      if (request!==selection) return;
+      if (fragment.isConnected && location.hash.slice(1)===fragment.id) {
+        fragment.scrollIntoView({behavior:'instant',block:'start'});
+      }
+    }
+    if (remember) {
+      closeLanguages();
+      try { sessionStorage.setItem('rivetin.site.language',code); } catch {}
+    }
+  } catch {
+    if (request!==selection) return;
+    languageError.textContent=ui.error;
+    languageError.hidden=false;
+  } finally {
+    if (request===selection) languageMenu.removeAttribute('aria-busy');
+  }
+}
+function applyLanguage(code,pack) {
+  // At the top there is no reading offset to restore. A different headline
+  // height must not scroll the start of the next section into the viewport.
+  const previousScroll=window.scrollY;
+  let anchor, anchorTop;
+  if (previousScroll > 0) {
+    const candidates = document.querySelectorAll(
+      '.hero-title,.release-overview,.component-grid article,.platform-downloads,.start-section,.feature,' +
+      '.extension-row,.section-heading,.docs-content h1,.docs-content h2,.docs-content p,.code-block'
+    );
+    for (const item of candidates) {
+      const {top,bottom}=item.getBoundingClientRect();
+      if (bottom<=100 || top>=innerHeight) continue;
+      if (!anchor || Math.abs(top-110)<Math.abs(anchorTop-110)) {
+        anchor=item;
+        anchorTop=top;
+      }
+    }
+  }
+  locale=code;
+  dictionary=pack;
+  document.documentElement.lang=code;
+  // The shared chrome and each article keep separate English originals.
+  const roots=document.querySelector('.docs-layout')
+    ? document.querySelectorAll('body > :not(.docs-layout), .docs-layout > *')
+    : [document.body];
+  roots.forEach(translateRoot);
+  updatePageTitle();
   updateLocaleUI();
   const delta=anchor?.isConnected?anchor.getBoundingClientRect().top-anchorTop:0;
-  window.scrollTo({top:previousScroll+delta,behavior:'instant'});
-  if(remember){try{sessionStorage.setItem('rivetin.site.language',locale);}catch{}}
+  if (delta) window.scrollTo({top:previousScroll+delta,behavior:'instant'});
 }
-languageLink?.addEventListener('click',async()=>{
-  languageLink.disabled=true;
-  try{await setLanguage(chinese?'en':'zh-CN');languageLink.removeAttribute('title');}
-  catch{languageLink.title=chinese?'语言暂不可用，请重试。':'Language unavailable. Please try again.';}
-  finally{languageLink.disabled=false;}
+function closeLanguages() {
+  languageLink.setAttribute('aria-expanded','false');
+  languageMenu.hidden=true;
+}
+languageLink.addEventListener('click',()=>{
+  if (!languageMenu.hidden) return closeLanguages();
+  closeDropdown();
+  closeMobile();
+  languageLink.setAttribute('aria-expanded','true');
+  languageMenu.hidden=false;
 });
+for (const [code,button] of choices) button.addEventListener('click',()=>setLanguage(code));
 
 const dropdownButton = document.querySelector('.nav-trigger');
 const dropdown = document.querySelector('.nav-popover');
@@ -110,14 +222,38 @@ dropdown?.querySelectorAll('a[href*="#extension-"]').forEach(link=>link.addEvent
 mobileMenu?.querySelectorAll('a').forEach(link=>link.addEventListener('click',closeMobile));
 document.addEventListener('click',event=>{
   if(!event.target.closest('.nav-dropdown')) closeDropdown();
+  if(!picker.contains(event.target)) closeLanguages();
 });
 document.addEventListener('keydown',event=>{
   if(event.key!=='Escape') return;
+  if(!languageMenu.hidden) { closeLanguages(); languageLink.focus(); }
   if(dropdownButton?.getAttribute('aria-expanded')==='true') { closeDropdown(); dropdownButton.focus(); }
   if(mobileButton?.getAttribute('aria-expanded')==='true') { closeMobile(); mobileButton.focus(); }
 });
-matchMedia('(min-width:601px)').addEventListener('change',event=>{
+matchMedia('(min-width:740px)').addEventListener('change',event=>{
   if(event.matches) closeMobile(); else closeDropdown();
+});
+
+// Keep the label in place for translation and sizing. The feedback is local
+// to the chosen button and never resolves a URL or starts a request.
+function showDownloadStatus(button) {
+  const plugin = button.closest('dialog');
+  button.querySelector('.download-result').textContent=plugin ? ui.pluginUnavailable : ui.unavailable;
+}
+document.querySelectorAll('.download-button').forEach(button=>{
+  let resetTimer;
+  const reset=()=>{
+    window.clearTimeout(resetTimer);
+    button.classList.remove('is-unavailable');
+    button.querySelector('.download-result').textContent='';
+  };
+  button.addEventListener('click',()=>{
+    window.clearTimeout(resetTimer);
+    button.classList.add('is-unavailable');
+    showDownloadStatus(button);
+    resetTimer=window.setTimeout(reset,2500);
+  });
+  button.closest('dialog')?.addEventListener('close',reset);
 });
 
 document.querySelectorAll('[data-filter]').forEach(button=>{
@@ -126,19 +262,19 @@ document.querySelectorAll('[data-filter]').forEach(button=>{
       item.classList.toggle('is-active',item===button);
       item.setAttribute('aria-pressed',String(item===button));
     });
-    let count=0;
     document.querySelectorAll('.extension-row').forEach(row=>{
       row.hidden = button.dataset.filter!=='all' && row.dataset.category!==button.dataset.filter;
-      if(!row.hidden) count++;
     });
-    document.querySelector('.result-count').textContent = chinese?`${count} 个扩展`:`${count} extension${count===1?'':'s'}`;
+    updateCount();
   });
 });
 
-document.querySelectorAll('[data-extension]').forEach(button=>{
+document.querySelectorAll('button[aria-haspopup="dialog"][aria-controls]').forEach(button=>{
   button.addEventListener('click',()=>{
-    const dialog=document.getElementById(`detail-${button.dataset.extension}`);
+    const dialog=document.getElementById(button.getAttribute('aria-controls'));
+    if (!dialog || dialog.open) return;
     dialog.showModal();
+    dialog.scrollTop=0;
     dialog.querySelector('.dialog-close').focus();
   });
 });
@@ -150,51 +286,160 @@ document.querySelectorAll('.extension-dialog').forEach(dialog=>{
   });
 });
 
-const osTabs=[...document.querySelectorAll('[data-os]')];
-const cliExamples=[...document.querySelectorAll('[data-cli-command]')].map(code=>({code,template:code.textContent}));
-function activateTab(tab,focus=false) {
-  osTabs.forEach(button=>{
-    const selected=button===tab;
-    button.setAttribute('aria-selected',String(selected));
-    button.tabIndex=selected?0:-1;
-    document.getElementById(button.getAttribute('aria-controls')).hidden=!selected;
-  });
-  if(tab.dataset.cliExecutable) {
-    cliExamples.forEach(({code,template})=>{
-      code.textContent=template.replace(/^rivetin(?=\s)/gm,()=>tab.dataset.cliExecutable);
+function setupCommands(article) {
+  const osTabs=[...article.querySelectorAll('[data-os]')];
+  const cliExamples=[...article.querySelectorAll('[data-cli-command]')].map(code=>({code,template:code.textContent}));
+  function activateTab(tab,focus=false) {
+    osTabs.forEach(button=>{
+      const selected=button===tab;
+      button.setAttribute('aria-selected',String(selected));
+      button.tabIndex=selected?0:-1;
+      article.querySelector('#'+button.getAttribute('aria-controls')).hidden=!selected;
     });
-  }
-  if(focus) tab.focus();
-}
-osTabs.forEach((tab,index)=>{
-  tab.addEventListener('click',()=>activateTab(tab));
-  tab.addEventListener('keydown',event=>{
-    const next=event.key==='ArrowRight'?(index+1)%osTabs.length:event.key==='ArrowLeft'?(index+osTabs.length-1)%osTabs.length:event.key==='Home'?0:event.key==='End'?osTabs.length-1:null;
-    if(next===null) return;
-    event.preventDefault();
-    activateTab(osTabs[next],true);
-  });
-});
-if(osTabs.length) activateTab(osTabs.find(tab=>tab.getAttribute('aria-selected')==='true')??osTabs[0]);
-
-document.querySelectorAll('.copy-code').forEach(button=>{
-  button.addEventListener('click',async()=>{
-    const code=button.closest('.code-block').querySelector('code');
-    try {
-      await navigator.clipboard.writeText(code.textContent);
-      button.dataset.copyState='copied';
-      button.textContent=ui.copied;
-    } catch {
-      button.dataset.copyState='select';
-      button.textContent=ui.select;
-      const selection=window.getSelection();
-      const range=document.createRange();
-      range.selectNodeContents(code);
-      selection.removeAllRanges();
-      selection.addRange(range);
+    if(tab.dataset.cliExecutable) {
+      cliExamples.forEach(({code,template})=>{
+        code.textContent=template.replace(/^\.\\rivetin-cli\.exe(?=\s|$)/gm,()=>tab.dataset.cliExecutable);
+      });
     }
-    window.setTimeout(()=>{button.dataset.copyState='copy';button.textContent=ui.copy;},2000);
+    if(focus) tab.focus();
+  }
+  osTabs.forEach((tab,index)=>{
+    tab.addEventListener('click',()=>activateTab(tab));
+    tab.addEventListener('keydown',event=>{
+      const next=event.key==='ArrowRight'?(index+1)%osTabs.length:event.key==='ArrowLeft'?(index+osTabs.length-1)%osTabs.length:event.key==='Home'?0:event.key==='End'?osTabs.length-1:null;
+      if(next===null) return;
+      event.preventDefault();
+      activateTab(osTabs[next],true);
+    });
   });
-});
+  if(osTabs.length) activateTab(osTabs.find(tab=>tab.getAttribute('aria-selected')==='true')??osTabs[0]);
 
-try { if(sessionStorage.getItem('rivetin.site.language')==='zh-CN')setLanguage('zh-CN',false).catch(()=>{}); } catch {}
+  article.querySelectorAll('.copy-code').forEach(button=>{
+    button.addEventListener('click',async()=>{
+      const code=button.closest('.code-block').querySelector('code');
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        button.dataset.copyState='copied';
+        button.textContent=ui.copied;
+      } catch {
+        button.dataset.copyState='select';
+        button.textContent=ui.select;
+        const selection=window.getSelection();
+        const range=document.createRange();
+        range.selectNodeContents(code);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      window.setTimeout(()=>{button.dataset.copyState='copy';button.textContent=ui.copy;},2000);
+    });
+  });
+}
+
+// Keep the header and guide tree in place. Every route is also a complete
+// static document so bookmarks and open-in-new-tab behave normally.
+function setupReader(layout) {
+  const sidebar=layout.querySelector('.docs-sidebar');
+  const tree=sidebar.querySelector('.guides-tree');
+  const links=[...sidebar.querySelectorAll('a[href]')].filter(a=>a.pathname!=='/');
+  const routes=new Set(links.map(a=>a.pathname));
+  const mobile=matchMedia('(max-width:680px)');
+  const errorBox=layout.querySelector('.reader-error');
+  const canonical=document.querySelector('link[rel="canonical"]');
+  let article=layout.querySelector('.docs-content');
+  let current=location.pathname;
+  let pending;
+  setupCommands(article);
+  const pages=new Map([[current, {article,title:englishTitle,description:englishDescription}]]);
+
+  function markCurrent(url) {
+    const plugin=current!=='/guide.html';
+    const hash=url.hash || '#overview';
+    for (const a of links) {
+      if (a.pathname===current && (plugin || a.hash===hash)) {
+        a.setAttribute('aria-current',plugin?'page':'location');
+      } else a.removeAttribute('aria-current');
+    }
+    if (mobile.matches) tree.open=false;
+    else if (plugin || hash==='#development') tree.open=true;
+  }
+  markCurrent(location);
+  mobile.addEventListener('change',()=>{tree.open=!mobile.matches;});
+
+  async function loadPage(path,signal) {
+    if (pages.has(path)) return pages.get(path);
+    const result=await fetch(path,{mode:'same-origin',credentials:'omit',redirect:'error',signal});
+    if (!result.ok || !result.headers.get('content-type')?.startsWith('text/html')) throw Error('Guide unavailable');
+    const page=new DOMParser().parseFromString(await result.text(),'text/html');
+    const body=page.querySelector('.docs-layout > article.docs-content');
+    if (!body || body.dataset.page!==path || !body.querySelector('h1')) throw Error('Unexpected guide');
+    const entry={article:document.importNode(body,true),title:page.title,
+      description:page.querySelector('meta[name="description"]')?.content || ''};
+    setupCommands(entry.article);
+    return entry;
+  }
+
+  async function selectPage(url,push) {
+    // A fast second click must not let a late response replace the new page.
+    pending?.abort();
+    const request=new AbortController();
+    pending=request;
+    const timeout=window.setTimeout(()=>request.abort(),10000);
+    errorBox.hidden=true;
+    article.setAttribute('aria-busy','true');
+    try {
+      const page=await loadPage(url.pathname,request.signal);
+      if (pending!==request) return;
+      if (request.signal.aborted) throw Error('Guide timed out');
+      if (push && url.href!==location.href) history.pushState(null,'',url);
+      if (article!==page.article) {
+        // Only the ten paths from the sidebar are cached. Keeping the article
+        // node preserves the chosen CLI tab when readers return to the guide.
+        pages.set(url.pathname,page);
+        article.removeAttribute('aria-busy');
+        translateRoot(page.article);
+        article.replaceWith(page.article);
+        article=page.article;
+        current=url.pathname;
+        englishTitle=page.title;
+        englishDescription=page.description;
+        if (canonical) canonical.href=new URL(current,canonical.href).href;
+        updatePageTitle();
+        updateLocaleUI();
+      }
+      markCurrent(url);
+      const section=url.hash && document.getElementById(url.hash.slice(1));
+      if (section && article.contains(section) && url.hash!=='#overview') {
+        section.scrollIntoView({behavior:'instant',block:'start'});
+      } else window.scrollTo({top:0,behavior:'instant'});
+    } catch {
+      if (pending!==request) return;
+      if (!push && location.pathname!==current) history.replaceState(null,'',current);
+      errorBox.hidden=false;
+    } finally {
+      window.clearTimeout(timeout);
+      if (pending===request) {
+        article.removeAttribute('aria-busy');
+        pending=undefined;
+      }
+    }
+  }
+  document.addEventListener('click',event=>{
+    const a=event.target.closest('a[href]');
+    if (!a || event.defaultPrevented || event.button!==0 || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey || a.target || a.hasAttribute('download')) return;
+    const url=new URL(a.href);
+    if (url.origin!==location.origin || url.search || !routes.has(url.pathname) || url.hash==='#main') return;
+    event.preventDefault();
+    selectPage(url,true);
+  });
+  window.addEventListener('popstate',()=>{
+    const url=new URL(location.href);
+    if (routes.has(url.pathname)) selectPage(url,false);
+  });
+}
+const reader=document.querySelector('.docs-layout');
+if (reader) setupReader(reader);
+try {
+  const saved=sessionStorage.getItem('rivetin.site.language');
+  if (saved && saved!=='en') setLanguage(saved,false);
+} catch {}

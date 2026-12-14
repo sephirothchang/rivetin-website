@@ -37,10 +37,40 @@ for (const [name, current] of [['empty', []], ['draft', [entry('rivetin-ipmi-red
     const selected = selectPluginReleases('rivetin-ipmi-redirection', state(current), '0.2.1');
     assert.equal(selected.release, null);
     assert.equal(selected.currentRelease, null);
-    assert.deepEqual(selected, { release: null, currentRelease: null });
+    assert.equal(selected.preview, current[0]);
     assert.equal(catalogSummary(state(current)).v4, 0);
   });
 }
+
+test('download and metadata choose the same newest ZIP across reordered legacy, draft and prerelease rows', () => {
+  const id = 'rivetin-example';
+  const zip = version => {
+    const row = entry(id, version, 2);
+    row.downloadPath = row.downloadPath.replace('.rivetin.json', '.zip');
+    return row;
+  };
+  const newest = zip('0.3.0-alpha.10');
+  newest.compatibility.frameworkMinVersion = '0.4.0-alpha.1';
+  const rows = [entry(id, '0.5.0', 2, 'draft'), entry(id, '0.4.0', 2), zip('0.3.0-alpha.9'), newest, zip('0.2.0')];
+  for (const order of [rows, [...rows].reverse()]) {
+    const catalog = state(order);
+    assert.equal(selectPluginReleases(id, catalog, '0.4.0-alpha.3').release, newest);
+    assert.deepEqual(catalogMetadata(id, catalog), { v4: { version: newest.version, status: 'published' } });
+    // Keep the incompatible selection visible without recommending a downgrade.
+    assert.deepEqual(selectPluginReleases(id, catalog, '0.3.0'), { currentRelease: newest, release: null });
+  }
+});
+
+test('prerelease previews have no download path, digest or install action', () => {
+  const item = entry('rivetin-example', '0.4.0-alpha.3', 2, 'draft');
+  const preview = selectPluginReleases(item.id, state([item]), '0.4.0-alpha.3');
+  assert.deepEqual(preview, {preview:item, currentRelease:null, release:null});
+  assert.equal(catalogMetadata(item.id,state([item])).v4.status, 'draft');
+  for (const extra of [{downloadPath:'/package.zip'}, {sha256:'d'.repeat(64)}, {version:'0.4.0-alpha.03'}]) {
+    assert.throws(() => state([{...item, ...extra}]));
+  }
+  assert.throws(() => state([item,item]), /DUPLICATE/u);
+});
 
 test('current framework minimum is inclusive and deprecated maximum never blocks selection', () => {
   assert.equal(selectPluginReleases('rivetin-ipmi-redirection', state(), '0.2.0').release.version, '0.1.4');

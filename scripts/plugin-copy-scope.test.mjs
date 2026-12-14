@@ -1,31 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {extensionCopy} from '../src/extension-copy.mjs';
-import {messages} from '../src/zh-CN.mjs';
-import {readFileSync} from 'node:fs';
+import { extensionCopy, attachProjectState } from '../src/extension-copy.mjs';
+import { messages } from '../src/zh-CN.mjs';
+import { readFileSync } from 'node:fs';
 
-test('plugin copy keeps limited UI acceptance separate from failures, host execution and missing SMART samples',()=>{
- const byId=Object.fromEntries(extensionCopy.map(c=>[c.key,c]));
- assert.equal(byId.context.reviewedVersion,'0.5.9');
- assert.match(byId.context.detail,/0\.5\.7.*actual route-revisit CPU-editor failure/u);
- assert.match(byId.context.detail,/0\.5\.8 was rejected/u);
- assert.match(byId.context.detail,/No resource change was saved/u);
- assert.match(byId.ssh.detail,/channel remained off/u);
- assert.match(byId.ssh.detail,/did not execute SSH connections, host commands, collection, approval, migration or cross-day schedules/u);
- assert.equal(byId.ssh.status,'Collection unverified');
- assert.match(byId.smart.detail,/metric panel body, real SMART health samples, collection, persistent history and cross-day execution remain pending/u);
- assert.match(byId.smart.detail,/unavailable data must not be presented as healthy/u);
- assert.equal(byId.smart.status,'Real samples pending');
- assert.match(byId.ipmi.detail,/read-only checks with Rivetin 0\.2\.2/u);
- assert.match(byId.ipmi.detail,/Real BMC access.*remain unverified/u);
- for(const key of ['ipmi','context','ssh','smart'])assert.ok(Object.hasOwn(messages,byId[key].detail),key+': reviewed Chinese scope required');
- const guide=readFileSync(new URL('../src/documentation.mjs',import.meta.url),'utf8');
- assert.doesNotMatch(guide,/catalog\/plugins\.json/u);
- assert.match(guide,/did not execute host connections, commands, collection, approval, migration or cross-day schedules/u);
- assert.doesNotMatch(guide,/Source 0\.1\.2 is a compatibility candidate/u);
+const byKey = Object.fromEntries(extensionCopy.map(item=>[item.key,item]));
+
+test('active release lists only the nine reviewed extensions with Chinese copy', () => {
+  const expected = ['context','dark','inspection','ipmi','ransomware','smart','ssh','terminal','vcenter'];
+  assert.deepEqual(Object.keys(byKey).sort(),expected);
+  assert.equal(new Set(extensionCopy.map(item=>item.id)).size,expected.length);
+  for (const item of extensionCopy) {
+    assert.match(item.reviewedVersion,/^\d+\.\d+\.\d+-alpha\.\d+$/u);
+    assert.equal(item.status,'Preview release');
+    assert.equal(item.capabilities.length,3);
+    assert.equal(item.steps.length,3);
+    for (const text of [item.name,item.description,item.enhancement,item.status,item.detail,...item.capabilities,...item.steps]) {
+      assert.ok(Object.hasOwn(messages,text),item.id+' needs a reviewed translation for '+text);
+      assert.match(messages[text],/\p{Script=Han}/u);
+    }
+  }
 });
 
-test('builtin identity success does not turn collection or queued tool integration into accepted deployment',()=>{const ssh=extensionCopy.find(c=>c.key==='ssh'),topology=extensionCopy.find(c=>c.key==='topology'),policy=extensionCopy.find(c=>c.key==='converter');assert.equal(ssh.status,'Collection unverified');assert.match(ssh.detail,/one built-in host.identity review/u);assert.match(ssh.detail,/does not validate SMART consumer execution/u);assert.match(topology.detail,/installed and enabled with bounded Chinese interface acceptance/u);assert.match(topology.detail,/association drafts and dirty cancel.*discard guards remain pending/u);assert.match(policy.detail,/installed and enabled/u);assert.match(policy.detail,/bounded Chinese interface check/u);for(const c of [ssh,topology,policy])assert.ok(Object.hasOwn(messages,c.detail));});
+test('a new or missing source version cannot silently inherit the old review', () => {
+  const extensions=extensionCopy.map(({id,reviewedVersion})=>({id,version:reviewedVersion}));
+  assert.equal(attachProjectState({extensions}).length,9);
+  assert.throws(()=>attachProjectState({extensions:extensions.slice(1)}),/Review website copy/u);
+  extensions[0].version='9.0.0';
+  assert.throws(()=>attachProjectState({extensions}),/Review website copy/u);
+});
 
-
-test("two development candidates require026 and topology transactions are unimplemented rather than merely untested",()=>{const topo=extensionCopy.find(e=>e.key==="topology"),policy=extensionCopy.find(e=>e.key==="converter");assert.equal(topo.reviewedVersion,"0.1.3");assert.equal(policy.reviewedVersion,"0.1.4");assert.equal(topo.status,"Limited live UI accepted");assert.equal(policy.status,"Limited live UI accepted");assert.match(topo.detail,/Live network apply and an independent persistent rollback worker are not implemented/u);assert.match(topo.detail,/demonstration timer is not real rollback protection/u);assert.match(policy.detail,/installed and enabled/u);assert.match(policy.detail,/bounded Chinese interface check/u);assert.match(policy.detail,/does not make AI calls, write labels, deploy policies or enable WORK mode/u);});
+test('capability notes cover dependencies, unverified hardware and real data risks', () => {
+  assert.match(byKey.ssh.detail,/trusted channel.*cannot establish host identity/u);
+  assert.match(byKey.terminal.detail,/Enable SSH Channel first.*permissions of the SSH account/u);
+  assert.match(byKey.smart.detail,/SSH Channel.*Missing samples cannot establish disk health/u);
+  assert.match(byKey.ipmi.detail,/has not been tested against a physical BMC/u);
+  assert.match(byKey.ransomware.detail,/off by default.*damaged data.*independent backups/u);
+  assert.match(byKey.vcenter.detail,/permissions in CloudTower and vCenter.*ESXi connections are unsupported/u);
+  assert.match(byKey.inspection.detail,/service account.*before trying again/u);
+  assert.match(byKey.context.detail,/resource state and permissions/u);
+  assert.match(byKey.dark.detail,/your browser/u);
+  const guide=readFileSync(new URL('../src/documentation.mjs',import.meta.url),'utf8');
+  assert.doesNotMatch(guide,/catalog\/plugins\.json/u);
+  assert.match(guide,/CloudTower 4\.9\.0 passed offline checks only/u);
+});

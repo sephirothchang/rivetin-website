@@ -1,197 +1,282 @@
 {
   "schemaVersion": 2,
-  "reviewedOn": "2026-10-29",
+  "reviewedOn": "2026-12-15",
   "repository": "https://github.com/sephirothchang/rivetin",
   "repositoryVisibility": "private",
-  "frameworkVersion": "0.2.6",
+  "frameworkVersion": "0.4.0-alpha.3",
   "frameworkSourcePublication": {
-    "version": "0.2.6",
-    "commit": "aeb4387515a085e5d1b7b87bf38d79c73662d2d7",
-    "verifiedOn": "2026-10-29"
+    "version": "0.4.0-alpha.3",
+    "commit": "ada31de87a1dbc120301bf8c83d478d1750d1507",
+    "verifiedOn": "2026-12-14"
   },
   "publicInstallerAvailable": false,
   "candidateRelease": {
-    "status": "not-admitted",
-    "currentDeployment": "unverified"
+    "version": "0.4.0-alpha.3",
+    "commit": "ada31de87a1dbc120301bf8c83d478d1750d1507",
+    "catalogSHA256": "3e0d103d6b3ab9a0a908b8055cef4bd513aa5b5a135923f0552a6b44f5f1e4a9",
+    "status": "preview",
+    "currentDeployment": "test-environment",
+    "installerVersion": "0.4.0-alpha.3",
+    "lcmVersion": "0.2.0-alpha.2",
+    "runtimeVersion": "1.1.0"
   },
-  "historicalAcceptance": {
-    "frameworkVersion": "0.2.0",
-    "reviewedOn": "2026-10-28",
-    "reference": "docs/0.2-validation.md",
-    "documentSHA256": "239626076f7ffcdf3516dc25bebf8bfbb182450a23f5fb4cb6eb476952f147de",
-    "scope": "CloudTower 4.9.0 development/test environment only; not a production or all-version guarantee."
-  },
+  "historicalAcceptance": null,
   "catalogPublication": {
-    "v4": 6
+    "v4": 0
   },
   "installerProfiles": [
     {
-      "image": "registry.smtx.io/cloudtower/tower:v4.9.0-rc-20260517114030",
-      "node": "v20.12.1"
+      "id": "windows-amd64",
+      "version": "0.4.0-alpha.3"
+    },
+    {
+      "id": "darwin-arm64",
+      "version": "0.4.0-alpha.3"
     }
   ],
   "extensions": [
     {
-      "id": "rivetin-ipmi-redirection",
-      "version": "0.1.4",
-      "manifestName": "IPMI Redirection",
-      "frameworkApi": 1,
-      "declaredTowerBuilds": [
-        "4.9.0"
-      ],
-      "compatibility": {
-        "schemaVersion": 2,
-        "frameworkApi": 1,
-        "tower": "CloudTower 4.9.0; Rivetin >=0.2.0 <0.3.0. IPMI HTTPS redirection only.",
-        "towerBuilds": [
-          "4.9.0"
-        ],
-        "frameworkMinVersion": "0.2.0",
-        "frameworkMaxVersionExclusive": "0.3.0",
-        "smtx": "none"
-      },
-      "catalogReleases": {
-        "v4": {
-          "version": "0.1.4",
-          "status": "published"
-        }
-      },
-      "sourcePackageFilename": "rivetin-ipmi-redirection-0.1.4.rivetin.json"
-    },
-    {
-      "id": "rivetin-context-menu",
-      "version": "0.5.9",
-      "manifestName": "Resource context menus",
-      "frameworkApi": 1,
-      "declaredTowerBuilds": [
-        "4.9.0"
-      ],
-      "compatibility": {
-        "schemaVersion": 2,
-        "frameworkApi": 1,
-        "frameworkMinVersion": "0.2.0",
-        "frameworkMaxVersionExclusive": "0.3.0",
-        "towerBuilds": [
-          "4.9.0"
-        ],
-        "smtx": "none",
-        "tower": "CloudTower 4.9.0 public DOM; framework 0.2 candidate, live validation pending."
-      },
-      "catalogReleases": {
-        "v4": {
-          "version": "0.5.9",
-          "status": "published"
-        }
-      },
-      "sourcePackageFilename": "rivetin-context-menu-0.5.9.rivetin.json"
-    },
-    {
       "id": "rivetin-ssh-channel",
-      "version": "0.1.2",
+      "version": "0.3.0-alpha.2",
       "manifestName": "SSH channel",
       "frameworkApi": 1,
       "declaredTowerBuilds": [
-        "4.9.0"
+        "4.9.0",
+        "4.10.0"
       ],
       "compatibility": {
         "schemaVersion": 2,
         "frameworkApi": 1,
-        "frameworkMinVersion": "0.2.0",
-        "frameworkMaxVersionExclusive": "0.3.0",
-        "tower": "Requires the Rivetin SSH channel broker; live collection compatibility must be verified for each host build.",
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "tower": "CloudTower 4.9.0 / 4.10.0",
         "towerBuilds": [
-          "4.9.0"
+          "4.9.0",
+          "4.10.0"
         ],
         "smtx": "none"
       },
       "catalogReleases": {
         "v4": {
-          "version": "0.1.2",
-          "status": "published"
+          "version": "0.3.0-alpha.2",
+          "status": "draft"
         }
+      }
+    },
+    {
+      "id": "rivetin-host-terminal",
+      "version": "0.2.0-alpha.2",
+      "manifestName": "Host SSH terminal",
+      "frameworkApi": 1,
+      "declaredTowerBuilds": [
+        "4.9.0",
+        "4.10.0"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "tower": "CloudTower 4.9.0 / 4.10.0",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "smtx": "none"
       },
-      "sourcePackageFilename": "rivetin-ssh-channel-0.1.2.rivetin.json"
+      "catalogReleases": {
+        "v4": {
+          "version": "0.2.0-alpha.2",
+          "status": "draft"
+        }
+      }
+    },
+    {
+      "id": "rivetin-vcenter-manager",
+      "version": "0.3.0-alpha.2",
+      "manifestName": "VMware vCenter management",
+      "frameworkApi": 1,
+      "declaredTowerBuilds": [
+        "4.9.0",
+        "4.10.0"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "tower": "CloudTower 4.9.0 / 4.10.0",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "smtx": "none"
+      },
+      "catalogReleases": {
+        "v4": {
+          "version": "0.3.0-alpha.2",
+          "status": "draft"
+        }
+      }
+    },
+    {
+      "id": "rivetin-ransomware-protection",
+      "version": "0.2.0-alpha.2",
+      "manifestName": "Ransomware snapshot protection",
+      "frameworkApi": 1,
+      "declaredTowerBuilds": [
+        "4.9.0",
+        "4.10.0"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "tower": "CloudTower 4.9.0 / 4.10.0",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "smtx": "none"
+      },
+      "catalogReleases": {
+        "v4": {
+          "version": "0.2.0-alpha.2",
+          "status": "draft"
+        }
+      }
+    },
+    {
+      "id": "rivetin-auto-inspection",
+      "version": "0.2.0-alpha.2",
+      "manifestName": "Auto Inspection",
+      "frameworkApi": 1,
+      "declaredTowerBuilds": [
+        "4.9.0",
+        "4.10.0"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "tower": "CloudTower 4.9.0 and 4.10.0 with the native Inspector dialog and REST v3 jobs.",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "smtx": "none"
+      },
+      "catalogReleases": {
+        "v4": {
+          "version": "0.2.0-alpha.2",
+          "status": "draft"
+        }
+      }
     },
     {
       "id": "rivetin-disk-smart-info",
-      "version": "0.1.6",
+      "version": "0.3.0-alpha.2",
       "manifestName": "Disk SMART information",
       "frameworkApi": 1,
       "declaredTowerBuilds": [
-        "4.9.0"
+        "4.9.0",
+        "4.10.0"
       ],
       "compatibility": {
         "schemaVersion": 2,
         "frameworkApi": 1,
-        "frameworkMinVersion": "0.2.0",
-        "frameworkMaxVersionExclusive": "0.3.0",
-        "tower": "CloudTower 4.9.0 controlled candidate; real SMART collection remains unverified.",
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "tower": "CloudTower 4.9.0 and 4.10.0 with REST disk inventory and direct channel.ssh access.",
         "towerBuilds": [
-          "4.9.0"
+          "4.9.0",
+          "4.10.0"
         ],
         "smtx": "none"
       },
       "catalogReleases": {
         "v4": {
-          "version": "0.1.6",
-          "status": "published"
+          "version": "0.3.0-alpha.2",
+          "status": "draft"
         }
-      },
-      "sourcePackageFilename": "rivetin-disk-smart-info-0.1.6.rivetin.json"
+      }
     },
     {
-      "id": "rivetin-network-topology",
-      "version": "0.1.3",
-      "manifestName": "Network topology visual editor",
+      "id": "rivetin-ipmi-redirection",
+      "version": "0.2.0-alpha.2",
+      "manifestName": "IPMI Redirection",
       "frameworkApi": 1,
       "declaredTowerBuilds": [
-        "4.9.0"
+        "4.9.0",
+        "4.10.0"
       ],
       "compatibility": {
         "schemaVersion": 2,
         "frameworkApi": 1,
-        "frameworkMinVersion": "0.2.6",
-        "frameworkMaxVersionExclusive": "0.3.0",
-        "tower": "CloudTower 4.9.0 target; topology work-page integration pending validation.",
+        "tower": "CloudTower 4.9.0 / 4.10.0; Rivetin FW >=0.3.1-alpha.104 standard ZIP. IPMI HTTPS redirection only.",
         "towerBuilds": [
-          "4.9.0"
+          "4.9.0",
+          "4.10.0"
         ],
+        "frameworkMinVersion": "0.3.1-alpha.104",
         "smtx": "none"
       },
       "catalogReleases": {
         "v4": {
-          "version": "0.1.3",
-          "status": "published"
+          "version": "0.2.0-alpha.2",
+          "status": "draft"
         }
-      },
-      "sourcePackageFilename": "rivetin-network-topology-0.1.3.rivetin.json"
+      }
     },
     {
-      "id": "rivetin-security-policy-converter",
-      "version": "0.1.4",
-      "manifestName": "Security policy converter",
+      "id": "rivetin-context-menu",
+      "version": "0.6.0-alpha.2",
+      "manifestName": "Resource context menus",
       "frameworkApi": 1,
       "declaredTowerBuilds": [
-        "4.9.0"
+        "4.9.0",
+        "4.10.0"
       ],
       "compatibility": {
         "schemaVersion": 2,
         "frameworkApi": 1,
-        "frameworkMinVersion": "0.2.6",
-        "frameworkMaxVersionExclusive": "0.3.0",
-        "tower": "Candidate UI target: CloudTower 4.9.0; native workpage acceptance pending. No live Everoute policy operations.",
+        "frameworkMinVersion": "0.3.1-alpha.104",
         "towerBuilds": [
-          "4.9.0"
+          "4.9.0",
+          "4.10.0"
+        ],
+        "smtx": "none",
+        "tower": "CloudTower 4.9.0 / 4.10.0"
+      },
+      "catalogReleases": {
+        "v4": {
+          "version": "0.6.0-alpha.2",
+          "status": "draft"
+        }
+      }
+    },
+    {
+      "id": "rivetin-dark-mode",
+      "version": "0.2.0-alpha.2",
+      "manifestName": "CloudTower dark mode",
+      "frameworkApi": 1,
+      "declaredTowerBuilds": [
+        "4.9.0",
+        "4.10.0"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "frameworkMinVersion": "0.3.0",
+        "tower": "CloudTower 4.9.0 and 4.10.0; live acceptance pending.",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
         ],
         "smtx": "none"
       },
       "catalogReleases": {
         "v4": {
-          "version": "0.1.4",
-          "status": "published"
+          "version": "0.2.0-alpha.2",
+          "status": "draft"
         }
-      },
-      "sourcePackageFilename": "rivetin-security-policy-converter-0.1.4.rivetin.json"
+      }
     }
   ]
 }

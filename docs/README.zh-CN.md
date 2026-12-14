@@ -1,0 +1,61 @@
+<p align="center">
+  <img src="../src/mark.svg" alt="Rivetin" width="64" height="64">
+</p>
+
+# Rivetin 官网
+
+[English](../README.md) · 简体中文
+
+[![官网部署](https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml/badge.svg?branch=main)](https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml)
+![声明支持的 CloudTower 版本: 4.9.0, 4.10.0](https://img.shields.io/badge/CloudTower-4.9.0%20%7C%204.10.0-536d82?style=flat-square)
+![框架 API 1](https://img.shields.io/badge/Framework_API-1-536d82?style=flat-square)
+
+[为什么选择 Rivetin](https://rivetin.dev/#platform) · [平台组件](https://rivetin.dev/#downloads) · [插件预览](https://rivetin.dev/#extensions) · [快速入门](https://rivetin.dev/#get-started)
+
+Rivetin 是面向 CloudTower 的独立扩展平台，将主机终端、vCenter 纳管和快照保护集成到同一个工作区。本仓库保存官网和公开清单。官网默认使用英语，可在右上角的语言菜单中切换为简体中文、日语、法语、德语或俄语。平台及插件源码由私有主仓库管理。
+
+## 内部预览
+
+**暂未开放下载。** 官网展示组件功能、版本与兼容性，不提供安装器、离线包或插件包。[使用指南](https://rivetin.dev/guide.html)中的安装步骤适用于已取得内部构建的团队。
+
+| 组件 | 预览版本 | 用途 |
+| --- | --- | --- |
+| 命令行安装器（CLI） | `0.4.0-alpha.3` | 在 Windows 或 macOS 上安装、修复和升级 Rivetin。 |
+| 框架与 Island | `0.4.0-alpha.3` | 管理权限，将插件接入 CloudTower。 |
+| 生命周期管理器（LCM） | `0.2.0-alpha.2` | 协调服务器上的维护与恢复操作。 |
+| 运行时 | `1.1.0` | 在 Linux AMD64 上运行插件后端服务。 |
+
+目标服务器使用 Linux AMD64。本次在 CloudTower 4.10.0 测试环境完成了实机升级和服务健康检查。CloudTower 4.9.0 仅完成离线验证。macOS 安装器已交叉编译，尚未在 Mac 上实测。
+
+## 插件预览
+
+[v4 清单](../public/catalog/v4/plugins.json)收录 9 个插件，每个插件仅保留一个预览版本。所有条目均声明使用框架 API 1，适用于上述两个 CloudTower 版本，状态为草稿，不包含实际下载地址或软件包摘要。[清单元数据](../public/catalog/v4/release.json)提供清单编号和清单文件的 SHA-256 摘要。
+
+| 插件 | 预览版本 | 最低 Rivetin 版本 |
+| --- | --- | --- |
+| [公共 SSH 通道](https://rivetin.dev/#extension-ssh) | `0.3.0-alpha.2` | `0.4.0-alpha.1` |
+| [主机终端](https://rivetin.dev/#extension-terminal) | `0.2.0-alpha.2` | `0.4.0-alpha.1` |
+| [vCenter 纳管](https://rivetin.dev/#extension-vcenter) | `0.3.0-alpha.2` | `0.4.0-alpha.1` |
+| [防勒索快照保护](https://rivetin.dev/#extension-ransomware) | `0.2.0-alpha.2` | `0.4.0-alpha.1` |
+| [自动巡检](https://rivetin.dev/#extension-inspection) | `0.2.0-alpha.2` | `0.4.0-alpha.1` |
+| [磁盘健康](https://rivetin.dev/#extension-smart) | `0.3.0-alpha.2` | `0.4.0-alpha.1` |
+| [IPMI 地址跳转](https://rivetin.dev/#extension-ipmi) | `0.2.0-alpha.2` | `0.3.1-alpha.104` |
+| [右键菜单](https://rivetin.dev/#extension-context) | `0.6.0-alpha.2` | `0.3.1-alpha.104` |
+| [深色模式](https://rivetin.dev/#extension-dark) | `0.2.0-alpha.2` | `0.3.0` |
+
+## 构建与验证官网
+
+请在仓库根目录使用 Node.js 22 和 npm。构建官网无需安装器、平台离线包或插件包。
+
+```sh
+npm run test:content
+npm run test:catalog
+npm run check:catalog
+npm run build
+npm run check
+npm run preview
+```
+
+本地预览默认通过 `43210` 端口提供 `dist/` 中的页面。请在桌面和移动设备上检查语言切换、键盘导航、组件顺序和插件详情。若同级框架仓库已安装 `jsdom`，还可运行 `npm run check:interactions`。
+
+部署前执行 `npm run build:production` 和 `npm run check:production`。这两条命令只在本机构建和验证页面。构建目录中出现非预期文件、页面包含制品链接或清单包含可安装条目时，检查会报错。

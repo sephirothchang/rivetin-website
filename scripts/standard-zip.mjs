@@ -54,8 +54,8 @@ export function isZipPackage(raw) {
 }
 
 function entriesOf(raw, limits) {
-  const { maxEntries, maxEntryBytes, maxTotalBytes, maxPackageBytes } = limits;
-  if (![maxEntries, maxEntryBytes, maxTotalBytes, maxPackageBytes].every(value => Number.isSafeInteger(value) && value > 0) ||
+  const { maxEntries, maxEntryBytes, maxNativeBytes, maxTotalBytes, maxPackageBytes } = limits;
+  if (![maxEntries, maxEntryBytes, maxNativeBytes, maxTotalBytes, maxPackageBytes].every(value => Number.isSafeInteger(value) && value > 0) ||
       maxEntries > 65535 || !Buffer.isBuffer(raw) || raw.length < 22 || raw.length > maxPackageBytes) fail('CATALOG_ZIP_TOO_LARGE');
   let end = raw.length - 22;
   while (end >= Math.max(0, raw.length - 65557) && raw.readUInt32LE(end) !== 0x06054b50) end--;
@@ -71,11 +71,14 @@ function entriesOf(raw, limits) {
     const compressed = raw.readUInt32LE(cursor + 20), bytes = raw.readUInt32LE(cursor + 24);
     const length = raw.readUInt16LE(cursor + 28), extra = raw.readUInt16LE(cursor + 30), comment = raw.readUInt16LE(cursor + 32), offset = raw.readUInt32LE(cursor + 42);
     const mode = raw.readUInt32LE(cursor + 38) >>> 16;
-    if (flags & ~0x800 || ![0, 8].includes(method) || bytes > maxEntryBytes || bytes > Math.max(1, compressed) * 512 ||
+    if (flags & ~0x800 || ![0, 8].includes(method) || bytes > Math.max(1, compressed) * 512 ||
         (total += bytes) > maxTotalBytes || ![0, 0x8000].includes(mode & 0xf000) || mode & 0o7000 ||
         raw.readUInt16LE(cursor + 34) || cursor + 46 + length + extra + comment > end || offset + 30 > start) fail('CATALOG_ZIP_INVALID');
     const nameBytes = raw.subarray(cursor + 46, cursor + 46 + length), name = nameBytes.toString('utf8');
-    if (!safeEntry(name) || name.split('/').length > 16 || folded.has(name.toLowerCase()) ||
+    // Match the framework's native executable limit only for this exact path.
+    // Check it before inflation and still require matching local and central names.
+    if (bytes > (name === 'backend/rivetin-plugin' ? maxNativeBytes : maxEntryBytes) ||
+        !safeEntry(name) || name.split('/').length > 16 || folded.has(name.toLowerCase()) ||
         !Buffer.from(name, 'utf8').equals(nameBytes) || raw.readUInt32LE(offset) !== ZIP_MAGIC ||
         raw.readUInt16LE(offset + 6) !== flags || raw.readUInt16LE(offset + 8) !== method || raw.readUInt32LE(offset + 14) !== crc ||
         raw.readUInt32LE(offset + 18) !== compressed || raw.readUInt32LE(offset + 22) !== bytes) fail('CATALOG_ZIP_INVALID');
@@ -134,7 +137,7 @@ function metadata(value) {
  */
 export function validateStandardZip(raw, { expectedId, limits } = {}) {
   const entries = entriesOf(raw, {
-    maxEntries: MAX_STANDARD_ENTRIES, maxEntryBytes: MAX_STANDARD_ENTRY_BYTES,
+    maxEntries: MAX_STANDARD_ENTRIES, maxEntryBytes: MAX_STANDARD_ENTRY_BYTES, maxNativeBytes: MAX_STANDARD_PACKAGE_BYTES,
     maxTotalBytes: MAX_STANDARD_TOTAL_BYTES, maxPackageBytes: MAX_STANDARD_PACKAGE_BYTES, ...limits,
   });
   const metadataBytes = entries.get(STANDARD_METADATA_FILE);

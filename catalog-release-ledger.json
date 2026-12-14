@@ -1,54 +1,18 @@
 {
   "schemaVersion": 1,
-  "currentPublicationId": "ML-V4-261111.0",
+  "currentPublicationId": "ML-V4-261215.2",
   "releases": [
     {
-      "publicationId": "ML-V4-261029.0",
+      "publicationId": "ML-V4-261215.2",
       "catalogSchemaVersion": 4,
-      "catalogSHA256": "0cc733bbe0b2f9fc746a2f4cbd47cd14848a7fd581023490417b37c50897bf87",
-      "catalogBytes": 4861,
-      "snapshotPath": "/catalog/v4/releases/ML-V4-261029.0/plugins.json",
-      "publishedAt": "2026-10-28T20:08:13.978Z",
-      "metadataSHA256": "ce5a803d67d0c2cfdd022b696151d670c9136608bd5df549802768ab38f82a22",
-      "metadataBytes": 370,
-      "status": "verified",
-      "verifiedAt": "2026-10-28T20:37:23.723Z"
-    },
-    {
-      "publicationId": "ML-V4-261029.1",
-      "catalogSchemaVersion": 4,
-      "catalogSHA256": "0defb396de81622f9dd807ffdcc21cc439d6bc45babcd6ee55387b8c8da080d9",
-      "catalogBytes": 7418,
-      "snapshotPath": "/catalog/v4/releases/ML-V4-261029.1/plugins.json",
-      "publishedAt": "2026-10-29T12:40:20.599Z",
-      "metadataSHA256": "5ce292505cf8848f93253da920cdbaa6334fcbccb4f8520cd49db9c5537cb3f1",
+      "catalogSHA256": "3e0d103d6b3ab9a0a908b8055cef4bd513aa5b5a135923f0552a6b44f5f1e4a9",
+      "catalogBytes": 9547,
+      "snapshotPath": "/catalog/v4/releases/ML-V4-261215.2/plugins.json",
+      "publishedAt": "2026-12-14T16:28:03.855Z",
+      "metadataSHA256": "8e4f56cac7eed4fc60dbbc887c334cfc1ef9bc4327395159cbb35eecf18c20d4",
       "metadataBytes": 370,
       "status": "local-committed",
       "verifiedAt": null
-    },
-    {
-      "publicationId": "ML-V4-261110.0",
-      "catalogSchemaVersion": 4,
-      "catalogSHA256": "1d37f1892cb5d1859ed006974be2b6d4511ed11fbfe3b74e90b251731a954e02",
-      "catalogBytes": 19865,
-      "snapshotPath": "/catalog/v4/releases/ML-V4-261110.0/plugins.json",
-      "publishedAt": "2026-11-10T14:52:34.361Z",
-      "metadataSHA256": "251e59719b7f1ba7b3214f6637a71fdcdfb23bcf5cefac5ed9157373e647b8ba",
-      "metadataBytes": 371,
-      "status": "local-committed",
-      "verifiedAt": null
-    },
-    {
-      "publicationId": "ML-V4-261111.0",
-      "catalogSchemaVersion": 4,
-      "catalogSHA256": "e9f3a61a9d62fb2f9570ea69fab475cce82a643f1de461d77ef41f36a4782cba",
-      "catalogBytes": 23942,
-      "snapshotPath": "/catalog/v4/releases/ML-V4-261111.0/plugins.json",
-      "publishedAt": "2026-11-10T21:31:29.887Z",
-      "metadataSHA256": "6a722df57e3416e51dfd17ad73336891d18face8cb9dbe57ef0983468da144d1",
-      "metadataBytes": 371,
-      "status": "verified",
-      "verifiedAt": "2026-11-11T12:25:23.778Z"
     }
   ]
 }

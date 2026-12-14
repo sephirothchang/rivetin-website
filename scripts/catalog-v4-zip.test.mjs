@@ -99,6 +99,21 @@ function standardZipFixture(id = 'rivetin-zip', version = '0.3.0', { metadata = 
     name: value.name, description: value.description, author: value.author, license: value.license, permissions: value.permissions, compatibility: value.compatibility };
   return { raw, metadata: value, entry };
 }
+test('only the canonical native executable gets the framework native entry allowance', () => {
+  const limits = { maxEntryBytes: 2048, maxNativeBytes: 4096 };
+  const fixture = (name, bytes) => buildZip([
+    ['metadata', JSON.stringify(standardMetadata())], ['LICENSE', 'MIT'], ['plugin.js', '/* fixture */'],
+    ['entrypoint.py', 'pass'], [name, Buffer.alloc(bytes)],
+  ]);
+  const native = 'backend/rivetin-plugin';
+  assert.ok(validateStandardZip(fixture(native, 4096), { limits }).entries.includes(native));
+  assert.throws(() => validateStandardZip(fixture(native, 4097), { limits }), /ZIP_INVALID/u);
+  for (const name of ['backend/Rivetin-plugin', 'backend/rivetin-plugin.js', 'other/rivetin-plugin']) {
+    assert.throws(() => validateStandardZip(fixture(name, 2049), { limits }), /ZIP_INVALID/u);
+  }
+  assert.throws(() => validateStandardZip(fixture(native, 4096), { limits: { ...limits, maxTotalBytes: 4096 } }), /ZIP_INVALID/u);
+});
+
 const legacyCompat = { frameworkApi: 1, tower: 'Fixture build', towerBuilds: ['4.9.0'] };
 function legacyFixture(id = 'rivetin-legacy', version = '0.1.0', compatibility = legacyCompat) {
   const manifest = { manifestVersion: 1, id, version, name: { 'zh-CN': '测试', 'en-US': 'Fixture' },

@@ -11,7 +11,7 @@ export function withReviewedHistoricalFingerprint(previous,actualHash,reviewedHa
 }
 
 // Source review never establishes deployment or release acceptance.
-export function createProjectSnapshot({ previous, reviewedOn, frameworkVersion, extensions, catalogPublication, installerProfiles }) {
+export function createProjectSnapshot({ previous, reviewedOn, frameworkVersion, extensions, catalogPublication, installerProfiles, distribution }) {
   assert.match(reviewedOn, /^\d{4}-\d{2}-\d{2}$/u);
   assert.ok(parseReleaseVersion(frameworkVersion), 'Review framework release version.');
   for(const extension of extensions){
@@ -33,6 +33,20 @@ export function createProjectSnapshot({ previous, reviewedOn, frameworkVersion, 
     assert.equal(typeof historicalAcceptance.scope, 'string');
     assert.ok(historicalAcceptance.scope.length > 0);
   }
+  // A source sync alone cannot promote a build. Match the explicit distribution
+  // review to both the framework commit and the catalog that was checked.
+  if (distribution) {
+    assert.equal(distribution.version, frameworkVersion);
+    assert.equal(frameworkSourcePublication?.version, frameworkVersion);
+    assert.equal(distribution.commit, frameworkSourcePublication.commit);
+    assert.match(distribution.catalogSHA256, /^[a-f0-9]{64}$/u);
+    assert.equal(distribution.status, 'preview');
+    assert.equal(distribution.currentDeployment, 'test-environment');
+    const versions = ['installerVersion','lcmVersion','runtimeVersion'];
+    for (const name of versions) assert.ok(parseReleaseVersion(distribution[name]), name);
+    assert.deepEqual(Object.keys(distribution).sort(),
+      ['catalogSHA256','commit','currentDeployment','installerVersion','lcmVersion','runtimeVersion','status','version']);
+  }
   return {
     schemaVersion: 2,
     reviewedOn,
@@ -41,7 +55,7 @@ export function createProjectSnapshot({ previous, reviewedOn, frameworkVersion, 
     frameworkVersion,
     frameworkSourcePublication: frameworkSourcePublication ? structuredClone(frameworkSourcePublication) : null,
     publicInstallerAvailable: false,
-    candidateRelease: { status: 'not-admitted', currentDeployment: 'unverified' },
+    candidateRelease: distribution ? structuredClone(distribution) : { status: 'not-admitted', currentDeployment: 'unverified' },
     historicalAcceptance: historicalAcceptance ? structuredClone(historicalAcceptance) : null,
     catalogPublication,
     installerProfiles,
