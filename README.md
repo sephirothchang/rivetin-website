@@ -2,15 +2,24 @@
   <img src="src/mark.svg" alt="Rivetin" width="64" height="64">
 </p>
 
-# Rivetin website
+<h1 align="center">Rivetin website</h1>
 
-English · [简体中文](docs/README.zh-CN.md)
+<p align="center">
+  <strong>English</strong> · <a href="docs/README.zh-CN.md">简体中文</a>
+</p>
 
-[![Website deployment](https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml/badge.svg?branch=main)](https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml)
-![Declared CloudTower builds: 4.9.0, 4.10.0](https://img.shields.io/badge/CloudTower-4.9.0%20%7C%204.10.0-536d82?style=flat-square)
-![Framework API 1](https://img.shields.io/badge/Framework_API-1-536d82?style=flat-square)
+<p align="center">
+  <a href="https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml"><img src="https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml/badge.svg?branch=main" alt="Website deployment"></a>
+  <img src="https://img.shields.io/badge/CloudTower-4.9.0%20%7C%204.10.0-536d82?style=flat-square" alt="Declared CloudTower builds: 4.9.0, 4.10.0">
+  <img src="https://img.shields.io/badge/Framework_API-1-536d82?style=flat-square" alt="Framework API 1">
+</p>
 
-[Why Rivetin](https://rivetin.dev/#platform) · [Components](https://rivetin.dev/#downloads) · [Extension library](https://rivetin.dev/#extensions) · [Getting started](https://rivetin.dev/#get-started)
+<p align="center">
+  <a href="https://rivetin.dev/#platform">Why Rivetin</a> &nbsp;·&nbsp;
+  <a href="https://rivetin.dev/#downloads">Components</a> &nbsp;·&nbsp;
+  <a href="https://rivetin.dev/#extensions">Extension library</a> &nbsp;·&nbsp;
+  <a href="https://rivetin.dev/#get-started">Getting started</a>
+</p>
 
 Rivetin is an independent extension platform for CloudTower. It brings host terminals, vCenter management and snapshot protection into the same workspace. This repository contains the website and the public catalog. The website opens in English. The language menu also offers Simplified Chinese, Japanese, French, German and Russian. The platform and plugin source code stays in the private project repository.
 

@@ -2,15 +2,24 @@
   <img src="../src/mark.svg" alt="Rivetin" width="64" height="64">
 </p>
 
-# Rivetin 官网
+<h1 align="center">Rivetin 官网</h1>
 
-[English](../README.md) · 简体中文
+<p align="center">
+  <a href="../README.md">English</a> · <strong>简体中文</strong>
+</p>
 
-[![官网部署](https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml/badge.svg?branch=main)](https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml)
-![声明支持的 CloudTower 版本: 4.9.0, 4.10.0](https://img.shields.io/badge/CloudTower-4.9.0%20%7C%204.10.0-536d82?style=flat-square)
-![框架 API 1](https://img.shields.io/badge/Framework_API-1-536d82?style=flat-square)
+<p align="center">
+  <a href="https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml"><img src="https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml/badge.svg?branch=main" alt="官网部署"></a>
+  <img src="https://img.shields.io/badge/CloudTower-4.9.0%20%7C%204.10.0-536d82?style=flat-square" alt="声明支持的 CloudTower 版本: 4.9.0, 4.10.0">
+  <img src="https://img.shields.io/badge/Framework_API-1-536d82?style=flat-square" alt="框架 API 1">
+</p>
 
-[为什么选择 Rivetin](https://rivetin.dev/#platform) · [平台组件](https://rivetin.dev/#downloads) · [插件预览](https://rivetin.dev/#extensions) · [快速入门](https://rivetin.dev/#get-started)
+<p align="center">
+  <a href="https://rivetin.dev/#platform">为什么选择 Rivetin</a> &nbsp;·&nbsp;
+  <a href="https://rivetin.dev/#downloads">平台组件</a> &nbsp;·&nbsp;
+  <a href="https://rivetin.dev/#extensions">插件预览</a> &nbsp;·&nbsp;
+  <a href="https://rivetin.dev/#get-started">快速入门</a>
+</p>
 
 Rivetin 是面向 CloudTower 的独立扩展平台，将主机终端、vCenter 纳管和快照保护集成到同一个工作区。本仓库保存官网和公开清单。官网默认使用英语，可在右上角的语言菜单中切换为简体中文、日语、法语、德语或俄语。平台及插件源码由私有主仓库管理。
 
