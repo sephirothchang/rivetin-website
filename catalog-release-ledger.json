@@ -23,8 +23,8 @@
       "publishedAt": "2026-12-15T23:46:05.458Z",
       "metadataSHA256": "b889626fa5611c5576bb5512b20381539106c8e8178c82b33047fa1460e27f9d",
       "metadataBytes": 371,
-      "status": "local-committed",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-16T00:03:16.937Z"
     }
   ]
 }
