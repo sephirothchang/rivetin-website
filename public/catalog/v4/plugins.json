@@ -192,6 +192,38 @@
       }
     },
     {
+      "id": "rivetin-network-topology",
+      "version": "0.2.0-alpha.23",
+      "frameworkApi": 1,
+      "status": "draft",
+      "downloadPath": null,
+      "sha256": null,
+      "name": {
+        "zh-CN": "网络拓扑可视化编辑",
+        "en-US": "Network topology visual editor"
+      },
+      "description": {
+        "zh-CN": "在现有集群绘制业务网络蓝图，连接虚拟机网卡、虚拟网络、业务交换机和空闲上联。保存前校验冲突与保护范围，保存并应用后自动核验结果。",
+        "en-US": "Plan business networks across virtual switches, VM adapters and available uplinks. Validate changes before applying them and verify the resulting topology automatically."
+      },
+      "author": "PluginKit contributors",
+      "license": "MIT",
+      "permissions": [
+        "tower.api"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "tower": "CloudTower 4.9.0 / 4.10.0. Requires the business Runtime and Tower account. Verify write access per cluster.",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "smtx": "none"
+      }
+    },
+    {
       "id": "rivetin-ransomware-protection",
       "version": "0.2.0-alpha.2",
       "frameworkApi": 1,

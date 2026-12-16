@@ -22,10 +22,13 @@ assert.deepEqual(project.catalogPublication, catalogSummary(catalogState));
 assert.equal(catalogState.packages.length, 0, 'This site only lists previews');
 assert.equal(catalogState.v4Catalog.plugins.length, project.extensions.length);
 assert.equal(project.catalogPublication.v4, 0, 'Preview entries are not installable releases');
-assert.equal(catalogState.publications.releases.length, 1, 'Only the current release snapshot is public');
 assert.equal(catalogState.catalog.plugins.length, 0, 'The retired catalog must stay empty');
 assert.deepEqual(new Set(catalogState.v4Catalog.plugins.map(row => row.id)),new Set(project.extensions.map(row => row.id)));
 const activeFiles=activeCatalogFiles(catalogState);
+const snapshotDir='catalog/v4/releases/'+catalogState.releaseMetadata.publicationId;
+assert.deepEqual([...activeFiles].sort(), [
+  'catalog/v4/plugins.json','catalog/v4/release.json',snapshotDir+'/plugins.json',snapshotDir+'/release.json',
+].sort(), 'Only the current release snapshot is public');
 const pluginPages = project.extensions.map(({id})=>'docs/plugins/'+id.replace(/^rivetin-/u,'')+'.html');
 // Check the full output, including files that are not linked by the UI.
 const output = await readdir(root, { recursive:true, withFileTypes:true });
@@ -185,6 +188,8 @@ for(const extension of project.extensions) {
   assert.ok(pluginHtml.includes('data-translations="/assets/zh-CN.json?v='));
   if(production) assert.ok(pluginHtml.includes('href="https://rivetin.dev/'+page+'"'));
   assert.ok(dialog.includes('class="button download-button button-dark"'));
+  assert.doesNotMatch(dialog+pluginHtml,/<a\b[^>]*\sdownload[\s=>]/iu);
+  if (copy.downloadNotice) assert.ok(pluginHtml.includes(copy.downloadNotice));
   assert.ok(homepage.includes('<code>v' + extension.version + '</code>'));
   assert.ok(pluginHtml.includes('data-page="/'+page+'"'),extension.id+' article must match its URL');
   assert.ok(pluginHtml.includes('<code>'+selected.preview.compatibility.frameworkMinVersion+'</code>'));

@@ -66,8 +66,8 @@ function assertPreviewOnly(doc) {
 const home = await document('index.html');
 const h = home.window.document;
 const visibleRows = () => [...h.querySelectorAll('.extension-row')].filter(row=>!row.hidden);
-assert.equal(extensionCopy.length,9);
-assert.equal(catalog.plugins.length,9);
+assert.equal(extensionCopy.length,10);
+assert.equal(catalog.plugins.length,extensionCopy.length);
 assertPreviewOnly(h);
 assert.ok(h.querySelector('.hero .button[href="#extensions"]'));
 assert.equal(h.querySelector('.preview-status').textContent.trim(),'Developer preview');
@@ -189,8 +189,8 @@ for (const button of downloads) {
 }
 assert.equal(requests,0);
 assert.equal(home.window.location.href,startUrl);
-passed.push('three platform and nine plugin buttons give only local feedback and reset after repeated clicks');
-for (const [category,count] of [['management',4],['infrastructure',3],['utilities',2],['all',9]]) {
+passed.push('unavailable download buttons give only local feedback and reset after repeated clicks');
+for (const [category,count] of [['management',4],['infrastructure',4],['utilities',2],['all',extensionCopy.length]]) {
   h.querySelector(`[data-filter="${category}"]`).click();
   assert.equal(visibleRows().length,count);
   assert.equal(h.querySelector('.result-count').textContent,`${count} extension${count===1?'':'s'}`);
@@ -203,7 +203,7 @@ assert.equal(h.querySelector('#extensions-menu').hidden,true);
 h.querySelector('[data-filter="utilities"]').click();
 h.querySelector('.nav-trigger').click();
 h.querySelector('#extensions-menu a[href="#extension-ipmi"]').click();
-assert.equal(visibleRows().length,9);
+assert.equal(visibleRows().length,extensionCopy.length);
 assert.equal(h.querySelector('#extensions-menu').hidden,true);
 passed.push('dropdown keyboard close and navigation filter reset');
 assert.equal(h.querySelectorAll('[data-extension]').length,extensionCopy.length);
@@ -227,7 +227,9 @@ for(const button of h.querySelectorAll('[data-extension]')) {
   assert.equal(guide.getAttribute('href'),pluginPath(copy.id));
   assert.equal(guide.textContent.trim(),'Read the plugin guide');
   assert.equal(guide.target,'');
+  assert.deepEqual([...dialog.querySelectorAll('a')],[guide]);
   assert.equal(guide.nextElementSibling.matches('button.button-dark.download-button'),true);
+  assert.equal(guide.nextElementSibling.querySelector('.download-label').textContent.trim(),'Download plugin');
   // jsdom versions without native dialog support still exercise our click/focus handlers.
   if (!dialog.showModal) {
     dialog.showModal = () => { dialog.open = true; };
@@ -239,7 +241,7 @@ for(const button of h.querySelectorAll('[data-extension]')) {
   dialog.querySelector('.dialog-close').click();
   assert.ok(!dialog.open);
 }
-passed.push('nine draft details, versions, compatibility, dialog focus and close controls');
+passed.push('preview details, compatibility, dialog focus, guide links and shared preview buttons');
 home.window.close();
 
 const docs = await document('guide.html');
@@ -276,7 +278,7 @@ for (const item of extensionCopy) {
   assertPreviewOnly(doc);
   plugin.window.close();
 }
-passed.push('nine separate bilingual plugin guides have unique routes, scoped steps and matching navigation');
+passed.push('bilingual plugin guides have unique routes, scoped steps and matching navigation');
 // Exercise in-place navigation with the actual built pages and no network.
 const reader=await document('guide.html');
 const win=reader.window, doc=win.document;
@@ -315,6 +317,13 @@ const checkGuide=async (item,code)=>{
   assert.equal(sidebar.querySelector('[aria-current="page"]').textContent.trim(),local(item.name));
   assert.deepEqual([...doc.querySelectorAll('#usage li')].map(li=>li.textContent),item.steps.map(local));
   assert.ok(doc.querySelector('#scope').textContent.includes(local(item.detail)));
+  if (item.key==='topology') {
+    for (const text of [item.requirements,item.validation,item.downloadNotice]) {
+      assert.ok(doc.querySelector('#scope').textContent.includes(local(text)));
+    }
+    assert.match(doc.querySelector('.topology-example figcaption').textContent,/VLAN 10.*VLAN 20/u);
+    assert.equal(doc.querySelector('.plugin-content .download-button'),null);
+  }
   assertPreviewOnly(doc);
 };
 doc.querySelector('[data-os="1"]').click();
@@ -367,7 +376,7 @@ for (const code of [...packs.keys(),'en']) {
 assert.equal(readerRequests.length,pluginGuides.size);
 assert.deepEqual(new Set(readerRequests),pluginGuides);
 reader.window.close();
-passed.push('all nine guides in every language share one sidebar, reject wrong and late responses and preserve the selected CLI and inline code');
+passed.push('guides in every language share one sidebar, reject wrong and late responses and preserve the selected CLI and inline code');
 const cliBlocks = [...d.querySelectorAll('[data-cli-command]')];
 assert.equal(cliBlocks.length,2);
 const allCommandsUse = prefix => cliBlocks.every(code=>code.textContent.split('\n').every(line=>line === prefix || line.startsWith(prefix+' ')));
@@ -428,6 +437,7 @@ assert.ok([...bh.querySelectorAll('.extension-dialog[id^="detail-"] .badge')].ev
 for (const dialog of bh.querySelectorAll('.extension-dialog[id^="detail-"]')) {
   assert.equal(dialog.querySelector('.plugin-guide').textContent.trim(),'阅读插件指南');
   const btn = dialog.querySelector('.download-button');
+  assert.equal(btn.querySelector('.download-label').textContent.trim(),'下载插件');
   btn.click();
   assert.equal(btn.querySelector('[role=status]').textContent,'下载暂不可用');
   dialog.dispatchEvent(new bilingualHome.window.Event('close'));
@@ -436,7 +446,7 @@ for (const dialog of bh.querySelectorAll('.extension-dialog[id^="detail-"]')) {
 assert.deepEqual([...bh.querySelectorAll('a[href]')].map(a=>a.href),beforeLinks);
 assert.deepEqual([...bh.querySelectorAll('code')].map(code=>code.textContent),beforeVersions);
 assert.equal(bilingualHome.window.location.href,homeUrl);
-assert.equal(bh.querySelector('.result-count').textContent,'3 个扩展');
+assert.equal(bh.querySelector('.result-count').textContent,'4 个扩展');
 bh.querySelector('.mobile-toggle').click();
 assert.equal(bh.querySelector('.mobile-toggle').getAttribute('aria-label'),'关闭导航');
 bh.dispatchEvent(new bilingualHome.window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
@@ -444,7 +454,7 @@ assert.equal(bh.querySelector('.mobile-toggle').getAttribute('aria-label'),'打�
 chooseLanguage(bh);
 await settled();
 assert.equal(bh.documentElement.lang,'en');
-assert.equal(bh.querySelector('.result-count').textContent,'3 extensions');
+assert.equal(bh.querySelector('.result-count').textContent,'4 extensions');
 assert.equal(primaryDownload.querySelector('[role=status]').textContent,'Currently unavailable');
 assert.equal(bilingualHome.window.location.href,homeUrl);
 bilingualHome.window.close();
@@ -528,6 +538,7 @@ for (const code of [...packs.keys(),'en','fr','ru','en']) {
     } else assert.equal(heading,opener.textContent.trim());
   }
   for (const download of page.querySelectorAll('.download-button')) {
+    if (download.closest('dialog')) assert.equal(download.querySelector('.download-label').textContent.trim(),local('Download plugin'));
     download.click();
     const status=download.querySelector('.download-result').textContent;
     assert.equal(status,download.closest('dialog')?(pack?.ui.pluginUnavailable??'Download unavailable'):(pack?.ui.unavailable??'Currently unavailable'));

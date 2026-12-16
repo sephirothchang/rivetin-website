@@ -15,6 +15,7 @@ const paths = {
   cube: '<path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 10 9-5m-9 5L3 7m9 5v10"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
   key: '<circle cx="8" cy="15.5" r="5.5"/><path d="m12 11.5 9-9m-3 3 3 3m-6 0 2 2"/>',
+  topology: '<rect x="8" y="2" width="8" height="6" rx="1.5"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="1.5" y="16" width="7" height="6" rx="1.5"/><rect x="15.5" y="16" width="7" height="6" rx="1.5"/>',
   servers: '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M6.5 6.5h1m-1 11h1M16 6.5h2m-2 11h2"/>',
   shield: '<path d="m12 2 8 3v7c0 5-8 10-8 10s-8-5-8-10V5zM8.5 12l2.5 2.5 5-5"/>',
   checklist: '<rect x="4" y="4" width="16" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="white"/><path d="m7 11 1.5 1.5L11 10m2 1h4m-10 5 1.5 1.5L11 15m2 1h4"/>',

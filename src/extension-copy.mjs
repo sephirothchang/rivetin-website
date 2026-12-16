@@ -53,6 +53,26 @@ export const extensionCopy = [
     detail: 'Connect to vCenter 7.0 or 8.0. Available actions depend on the selected cluster and permissions in CloudTower and vCenter. Direct ESXi connections are unsupported.',
   },
   {
+    key: 'topology', id: 'rivetin-network-topology', reviewedVersion: '0.2.0-alpha.23',
+    name: 'Network Topology Editor', enhancement: 'Networking', category: 'infrastructure', icon: 'topology',
+    status: 'Preview release',
+    downloadNotice: 'No public download',
+    description: 'Plan network changes on a cluster blueprint and check for conflicts.',
+    capabilities: [
+      'Drag a VM adapter to the virtual network you want it to join.',
+      'Set VLAN IDs, choose a link mode and add free host NICs as uplinks.',
+      'Review changes in order, verify the resulting topology and preview a rollback from version history.',
+    ],
+    steps: [
+      'Sign in as ROOT or an operations administrator. Open Network Topology on the cluster and select Visual Editor. The interactive tutorial uses simulated data.',
+      'Drag a virtual network onto the target virtual switch. Enter a name and VLAN ID, then draw a line from a VM adapter to the network. Open Blueprint Changes to review the plan.',
+      'Edits stay in a draft by default. To make live changes, enable the cluster in plugin settings and review the preflight checks. Selecting “Save and Apply” changes the network. Closing the editor does not undo those changes.',
+    ],
+    detail: 'Management and storage networks, the Default network configuration and system VMs are read-only. You can still edit eligible workload networks on the same virtual switch.',
+    requirements: 'Live changes require the Rivetin Runtime and a service account with write access. Switching link modes can interrupt traffic. Schedule a maintenance window.',
+    validation: 'We tested blueprint editing on two clusters in CloudTower 4.10.0. For this build, we tested applying changes and rolling them back only with a simulated CloudTower. Testing on 4.9.0 is pending.',
+  },
+  {
     key: 'ransomware', id: 'rivetin-ransomware-protection', reviewedVersion: '0.2.0-alpha.2',
     name: 'Ransomware Protection', enhancement: 'VM recovery', category: 'management', icon: 'shield',
     status: 'Preview release',

@@ -90,7 +90,13 @@ test('both languages show preview versions and metadata without distributing pac
     assert.match(page, /href="\/catalog\/v4\/plugins\.json"/u);
     assert.doesNotMatch(page, /\/downloads\/|\/releases\/download\/|data-current-download|<a\b[^>]*\sdownload[\s=>]/iu);
   }
-  assert.equal(extensions.length,9);
+  const catalog = JSON.parse(await readFile(new URL('../public/catalog/v4/plugins.json', import.meta.url),'utf8'));
+  assert.deepEqual(extensions.map(e=>e.id).sort(),catalog.plugins.map(e=>e.id).sort());
+  const topologyDialog = home.match(/<dialog[^>]*id="detail-topology"[\s\S]*?<\/dialog>/u)?.[0];
+  assert.ok(topologyDialog?.includes('href="/docs/plugins/network-topology.html"'));
+  assert.match(chineseHtml(topologyDialog),/网络拓扑可视化编辑[\s\S]*下载插件/u);
+  assert.match(topologyDialog,/<button type="button" class="button download-button button-dark">/u);
+  assert.doesNotMatch(topologyDialog,/\/downloads\/|formaction=/iu);
   assert.equal(new Set(extensions.map(e=>e.id)).size,extensions.length);
   for(const e of extensions) {
     assert.equal(e.preview.version,e.version);

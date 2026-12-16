@@ -38,19 +38,22 @@ The target server must run Linux AMD64. We tested the upgrade and checked servic
 
 ## Extension preview
 
-The [v4 catalog](public/catalog/v4/plugins.json) lists one preview version per extension. All nine entries declare framework API 1 and both CloudTower builds. Each has draft status and no package URL or package digest. The [catalog metadata](public/catalog/v4/release.json) identifies the list and its SHA-256 digest.
+The [v4 catalog](public/catalog/v4/plugins.json) lists one preview version per extension. All ten entries declare framework API 1 and both CloudTower builds. Each has draft status and no package URL or package digest. The [catalog metadata](public/catalog/v4/release.json) identifies the list and its SHA-256 digest.
 
 | Extension | Preview version | Minimum Rivetin version |
 | --- | --- | --- |
 | [SSH Channel](https://rivetin.dev/#extension-ssh) | `0.3.0-alpha.2` | `0.4.0-alpha.1` |
 | [Host Terminal](https://rivetin.dev/#extension-terminal) | `0.2.0-alpha.2` | `0.4.0-alpha.1` |
 | [vCenter Manager](https://rivetin.dev/#extension-vcenter) | `0.3.0-alpha.2` | `0.4.0-alpha.1` |
+| [Network Topology Editor](https://rivetin.dev/#extension-topology) | `0.2.0-alpha.23` | `0.4.0-alpha.1` |
 | [Ransomware Protection](https://rivetin.dev/#extension-ransomware) | `0.2.0-alpha.2` | `0.4.0-alpha.1` |
 | [Automated Inspection](https://rivetin.dev/#extension-inspection) | `0.2.0-alpha.2` | `0.4.0-alpha.1` |
 | [Disk SMART](https://rivetin.dev/#extension-smart) | `0.3.0-alpha.2` | `0.4.0-alpha.1` |
 | [IPMI Redirection](https://rivetin.dev/#extension-ipmi) | `0.2.0-alpha.2` | `0.3.1-alpha.104` |
 | [Context Menu](https://rivetin.dev/#extension-context) | `0.6.0-alpha.2` | `0.3.1-alpha.104` |
 | [Dark Mode](https://rivetin.dev/#extension-dark) | `0.2.0-alpha.2` | `0.3.0` |
+
+The [Network Topology Editor guide](https://rivetin.dev/docs/plugins/network-topology.html) covers drafting and checking network changes. We tested editing on two CloudTower 4.10.0 clusters. For this build, apply and rollback were tested only with a simulated CloudTower.
 
 ## Build and verify the website
 

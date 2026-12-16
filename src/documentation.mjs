@@ -51,7 +51,7 @@ const topics = [
   ['extension-workflow', 'Manage extensions'], ['recovery', 'Updates and recovery'],
 ];
 
-// All ten URLs have the same sidebar. Its links also work on a direct visit
+// All guide URLs have the same sidebar. Its links also work on a direct visit
 // or when the visitor opens a guide in a new tab.
 function reader({ extensions, icon, selected, article }) {
   const pluginLinks = extensions.map(item=>`
@@ -71,6 +71,21 @@ function reader({ extensions, icon, selected, article }) {
   </main>`;
 }
 
+function topologyExample(icon) {
+  return `<figure class="topology-example">
+    <div class="topology-links" aria-hidden="true">
+      <code><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg>VM 01</code>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke-width="2">
+        <path d="M0 50H20C50 50 50 25 80 25H100" stroke="#536d82" vector-effect="non-scaling-stroke"/>
+        <path d="M0 50H20C50 50 50 75 80 75H100" stroke="#b85812" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <code>${icon('topology')}VLAN 10</code>
+      <code>${icon('topology')}VLAN 20</code>
+    </div>
+    <figcaption>The solid line shows the current connection to VLAN 10. The dashed line shows the proposed move to VLAN 20.</figcaption>
+  </figure>`;
+}
+
 export function pluginDocumentation({ extension, extensions, icon }) {
   const { version, compatibility } = extension.preview;
   return reader({extensions, icon, selected:extension.id, article:`
@@ -85,11 +100,15 @@ export function pluginDocumentation({ extension, extensions, icon }) {
       </dl>
       <section id="usage">
         <h2>How to use it</h2>
+        ${extension.key === 'topology' ? topologyExample(icon) : ''}
         <ol class="docs-steps">${extension.steps.map(step=>`<li>${escape(step)}</li>`).join('')}</ol>
       </section>
       <section id="scope">
         <h2>Scope and limitations</h2>
         <p>${escape(extension.detail)}</p>
+        ${extension.requirements ? `<p>${escape(extension.requirements)}</p>` : ''}
+        ${extension.validation ? `<h2>Development status</h2><p>${escape(extension.validation)}</p>` : ''}
+        ${extension.downloadNotice ? `<span class="download-notice">${escape(extension.downloadNotice)}</span>` : ''}
         <div class="hero-actions">
           <a class="text-link" href="/guide.html#extension-workflow">Manage extensions ${icon('arrow')}</a>
           <a class="text-link" href="/#extension-${escape(extension.key)}">Back to plugin list ${icon('arrow')}</a>

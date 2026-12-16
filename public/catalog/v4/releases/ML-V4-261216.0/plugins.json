@@ -1,0 +1,322 @@
+{
+  "schemaVersion": 4,
+  "plugins": [
+    {
+      "id": "rivetin-auto-inspection",
+      "version": "0.2.0-alpha.2",
+      "frameworkApi": 1,
+      "status": "draft",
+      "downloadPath": null,
+      "sha256": null,
+      "name": {
+        "zh-CN": "自动巡检",
+        "en-US": "Auto Inspection"
+      },
+      "description": {
+        "zh-CN": "在 CloudTower 原生巡检中心按周期自动创建巡检任务；支持调度/立即执行、真实 Inspector 停止与 Word 导出、原生被动登记（需 tower.api 凭据 Secret）。",
+        "en-US": "Schedules recurring CloudTower inspection tasks from the native inspector center with scheduling/run-now, real Inspector stop and Word export, and passive native registration (requires the tower.api credential Secret)."
+      },
+      "author": "Rivetin contributors",
+      "license": "MIT",
+      "permissions": [
+        "tower.api"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "tower": "CloudTower 4.9.0 and 4.10.0 with the native Inspector dialog and REST v3 jobs.",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "smtx": "none"
+      }
+    },
+    {
+      "id": "rivetin-context-menu",
+      "version": "0.6.0-alpha.2",
+      "frameworkApi": 1,
+      "status": "draft",
+      "downloadPath": null,
+      "sha256": null,
+      "name": {
+        "zh-CN": "资源右键菜单",
+        "en-US": "Resource context menus"
+      },
+      "description": {
+        "zh-CN": "资源列表多级右键菜单与虚拟机原生配置快捷入口，复用 CloudTower 官方菜单、对话框和确认流程。",
+        "en-US": "Cascading resource-row menus and VM shortcuts reuse CloudTower native menus, dialogs and confirmation flows."
+      },
+      "author": "Rivetin contributors",
+      "license": "MIT",
+      "permissions": [
+        "ui.context-menu"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "tower": "CloudTower 4.9.0 / 4.10.0",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "frameworkMinVersion": "0.3.1-alpha.104",
+        "smtx": "none"
+      }
+    },
+    {
+      "id": "rivetin-dark-mode",
+      "version": "0.2.0-alpha.2",
+      "frameworkApi": 1,
+      "status": "draft",
+      "downloadPath": null,
+      "sha256": null,
+      "name": {
+        "zh-CN": "CloudTower 暗黑模式",
+        "en-US": "CloudTower dark mode"
+      },
+      "description": {
+        "zh-CN": "在提醒工具之前用月亮/太阳图标切换主题，仅保存当前浏览器的个人偏好。",
+        "en-US": "Switch themes with a moon/sun icon before the notification tools, saving a personal browser preference."
+      },
+      "author": "Rivetin contributors",
+      "license": "MIT",
+      "permissions": [],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "tower": "CloudTower 4.9.0 and 4.10.0; live acceptance pending.",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "frameworkMinVersion": "0.3.0",
+        "smtx": "none"
+      }
+    },
+    {
+      "id": "rivetin-disk-smart-info",
+      "version": "0.3.0-alpha.2",
+      "frameworkApi": 1,
+      "status": "draft",
+      "downloadPath": null,
+      "sha256": null,
+      "name": {
+        "zh-CN": "磁盘健康展示",
+        "en-US": "Disk SMART information"
+      },
+      "description": {
+        "zh-CN": "通过公共 SSH 通道直连读取物理盘 SMART，提供本地化指标、每日历史与劣化风险。支持 CloudTower 4.9.0 和 4.10.0。",
+        "en-US": "Reads physical disk SMART through the shared SSH channel and displays localized metrics, daily history and health trends on CloudTower 4.9.0 and 4.10.0."
+      },
+      "author": "Rivetin contributors",
+      "license": "MIT",
+      "permissions": [
+        "tower.api"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "tower": "CloudTower 4.9.0 and 4.10.0 with REST disk inventory and direct channel.ssh access.",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "smtx": "none"
+      }
+    },
+    {
+      "id": "rivetin-host-terminal",
+      "version": "0.2.0-alpha.2",
+      "frameworkApi": 1,
+      "status": "draft",
+      "downloadPath": null,
+      "sha256": null,
+      "name": {
+        "zh-CN": "主机 SSH 终端",
+        "en-US": "Host SSH terminal"
+      },
+      "description": {
+        "zh-CN": "通过公共 SSH 通道打开主机流式终端，提供 SFTP、断线重连和集中审计。",
+        "en-US": "Streaming host terminal with SFTP, reconnect and centralized auditing through the public SSH channel."
+      },
+      "author": "Rivetin contributors",
+      "license": "MIT",
+      "permissions": [],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "tower": "CloudTower 4.9.0 / 4.10.0",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "smtx": "none"
+      }
+    },
+    {
+      "id": "rivetin-ipmi-redirection",
+      "version": "0.2.0-alpha.2",
+      "frameworkApi": 1,
+      "status": "draft",
+      "downloadPath": null,
+      "sha256": null,
+      "name": {
+        "zh-CN": "IPMI 跳转",
+        "en-US": "IPMI Redirection"
+      },
+      "description": {
+        "zh-CN": "主机 IPMI 地址跳转与 BMC 厂商协议配置。",
+        "en-US": "Host IPMI links and BMC vendor protocol settings."
+      },
+      "author": "Rivetin contributors",
+      "license": "MIT",
+      "permissions": [
+        "inventory.read",
+        "host.ipmi.enhance",
+        "bmc.session.launch"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "tower": "CloudTower 4.9.0 / 4.10.0; Rivetin FW >=0.3.1-alpha.104 standard ZIP. IPMI HTTPS redirection only.",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "frameworkMinVersion": "0.3.1-alpha.104",
+        "smtx": "none"
+      }
+    },
+    {
+      "id": "rivetin-network-topology",
+      "version": "0.2.0-alpha.23",
+      "frameworkApi": 1,
+      "status": "draft",
+      "downloadPath": null,
+      "sha256": null,
+      "name": {
+        "zh-CN": "网络拓扑可视化编辑",
+        "en-US": "Network topology visual editor"
+      },
+      "description": {
+        "zh-CN": "在现有集群绘制业务网络蓝图，连接虚拟机网卡、虚拟网络、业务交换机和空闲上联。保存前校验冲突与保护范围，保存并应用后自动核验结果。",
+        "en-US": "Plan business networks across virtual switches, VM adapters and available uplinks. Validate changes before applying them and verify the resulting topology automatically."
+      },
+      "author": "PluginKit contributors",
+      "license": "MIT",
+      "permissions": [
+        "tower.api"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "tower": "CloudTower 4.9.0 / 4.10.0. Requires the business Runtime and Tower account. Verify write access per cluster.",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "smtx": "none"
+      }
+    },
+    {
+      "id": "rivetin-ransomware-protection",
+      "version": "0.2.0-alpha.2",
+      "frameworkApi": 1,
+      "status": "draft",
+      "downloadPath": null,
+      "sha256": null,
+      "name": {
+        "zh-CN": "防勒索快照保护",
+        "en-US": "Ransomware snapshot protection"
+      },
+      "description": {
+        "zh-CN": "通过 CloudTower 自定义报警与可选快照计划保护虚拟机；保留告警快照、重建关机虚拟机并生成交付清单。不是备份，不做数据恢复。",
+        "en-US": "Protect VMs with CloudTower custom alerts and optional snapshot plans; preserve alert snapshots, rebuild powered-off VMs and produce delivery manifests. Not a backup; no data recovery."
+      },
+      "author": "Rivetin contributors",
+      "license": "MIT",
+      "permissions": [
+        "tower.api",
+        "webhook.receive"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "tower": "CloudTower 4.9.0 / 4.10.0",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "smtx": "none"
+      }
+    },
+    {
+      "id": "rivetin-ssh-channel",
+      "version": "0.3.0-alpha.2",
+      "frameworkApi": 1,
+      "status": "draft",
+      "downloadPath": null,
+      "sha256": null,
+      "name": {
+        "zh-CN": "SSH 通道",
+        "en-US": "SSH channel"
+      },
+      "description": {
+        "zh-CN": "为第三方插件提供直连 SSH、命令审批、内部目标凭据与集中审计。",
+        "en-US": "Direct SSH capabilities for third-party plugins with command approvals, internal host credentials and centralized auditing."
+      },
+      "author": "Sephiroth Chang & Rivetin contributors",
+      "license": "MIT",
+      "permissions": [],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "tower": "CloudTower 4.9.0 / 4.10.0",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "smtx": "none"
+      }
+    },
+    {
+      "id": "rivetin-vcenter-manager",
+      "version": "0.3.0-alpha.2",
+      "frameworkApi": 1,
+      "status": "draft",
+      "downloadPath": null,
+      "sha256": null,
+      "name": {
+        "zh-CN": "VMware vCenter 纳管",
+        "en-US": "VMware vCenter management"
+      },
+      "description": {
+        "zh-CN": "vCenter 纳管插件 alpha：插件自管 vCenter 连接与加密凭据，提供集群、主机、VM、模板管理及虚拟硬件配置、标准网络、组规则、主机监控、事件与 VM 快照。",
+        "en-US": "vCenter management plugin (alpha): plugin-managed vCenter connections and encrypted credentials; cluster, host, VM and template management, virtual hardware, standard networking, groups and rules, host monitoring, events and VM snapshots."
+      },
+      "author": "PluginKit contributors",
+      "license": "MIT",
+      "permissions": [
+        "inventory.read"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "tower": "CloudTower 4.9.0 / 4.10.0",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "smtx": "none"
+      }
+    }
+  ]
+}

@@ -182,7 +182,10 @@ export async function importCatalog({siteRoot,dropRoot,stageHash,check=false}){
 export function activeCatalogFiles(state){
   if(!state.v4Catalog)return [];
   const downloads=state.v4Catalog.plugins.filter(item=>item.status==='published').map(item=>item.downloadPath.slice(1));
-  return [V4_INDEX_PATH.slice(1),...downloads,...state.releaseFiles];
+  // Keep all snapshots in the source ledger. Only the current pair goes to Pages.
+  const current=state.releaseMetadata;
+  const releaseFiles=current?[RELEASE_PATH.slice(1),current.snapshotPath.slice(1),snapshotMetadata(current.publicationId).slice(1)]:[];
+  return [V4_INDEX_PATH.slice(1),...downloads,...releaseFiles];
 }
 export async function copyPublicCatalog(siteRoot,distRoot,{omitCurrentRelease=false,activeOnly=false}={}){
   const state=await publicCatalogState(siteRoot);

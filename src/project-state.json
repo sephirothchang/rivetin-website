@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "reviewedOn": "2026-12-15",
+  "reviewedOn": "2026-12-16",
   "repository": "https://github.com/sephirothchang/rivetin",
   "repositoryVisibility": "private",
   "frameworkVersion": "0.4.0-alpha.3",
@@ -13,7 +13,7 @@
   "candidateRelease": {
     "version": "0.4.0-alpha.3",
     "commit": "ada31de87a1dbc120301bf8c83d478d1750d1507",
-    "catalogSHA256": "3e0d103d6b3ab9a0a908b8055cef4bd513aa5b5a135923f0552a6b44f5f1e4a9",
+    "catalogSHA256": "79265f3dff32f116841e94bb653d37e4c2208b5275683009ab414224b1fc938e",
     "status": "preview",
     "currentDeployment": "test-environment",
     "installerVersion": "0.4.0-alpha.3",
@@ -112,6 +112,33 @@
       "catalogReleases": {
         "v4": {
           "version": "0.3.0-alpha.2",
+          "status": "draft"
+        }
+      }
+    },
+    {
+      "id": "rivetin-network-topology",
+      "version": "0.2.0-alpha.23",
+      "manifestName": "Network topology visual editor",
+      "frameworkApi": 1,
+      "declaredTowerBuilds": [
+        "4.9.0",
+        "4.10.0"
+      ],
+      "compatibility": {
+        "schemaVersion": 2,
+        "frameworkApi": 1,
+        "frameworkMinVersion": "0.4.0-alpha.1",
+        "tower": "CloudTower 4.9.0 / 4.10.0. Requires the business Runtime and Tower account. Verify write access per cluster.",
+        "towerBuilds": [
+          "4.9.0",
+          "4.10.0"
+        ],
+        "smtx": "none"
+      },
+      "catalogReleases": {
+        "v4": {
+          "version": "0.2.0-alpha.23",
           "status": "draft"
         }
       }

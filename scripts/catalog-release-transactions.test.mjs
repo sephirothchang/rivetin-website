@@ -44,6 +44,21 @@ test('publisher creates exact current/immutable sidecar and index with separate 
  const output=JSON.parse(await readFile(result.outputManifest,'utf8'));assert.equal(output.files.length,4);assert.equal(output.publicationState,'local-committed');assert.equal(sha256(await readFile(result.outputManifest)),result.outputManifestSHA256);assert.equal(output.requestId,JSON.parse(await readFile(path.join(d.dropRoot,'release-stage.json'),'utf8')).requestId);
  const dist=path.join(f.dir,'build');await mkdir(dist);await copyPublicCatalog(f.site,dist);for(const file of output.files)assert.equal(sha256(await readFile(path.join(dist,file.path))),file.sha256);
 });
+test('active builds update the snapshot without exposing history or changing archived bytes',async()=>{
+  const f=await fixture(), dist=path.join(f.dir,'active');
+  await mkdir(dist);
+  await importV4(await drop(f));
+  const previous=await copyPublicCatalog(f.site,dist,{activeOnly:true});
+  const raw=Buffer.from(JSON.stringify(JSON.parse(initial)));
+  await importV4(await drop(f,{raw,baseReleaseSHA256:headHash(previous)}));
+  const current=await copyPublicCatalog(f.site,dist,{activeOnly:true});
+  for(const [name,bytes] of [[previous.releaseMetadata.snapshotPath,initial],[snapshotMetadata(previous.releaseMetadata.publicationId),previous.releaseRaw]]){
+    await assert.rejects(access(path.join(dist,name)),{code:'ENOENT'});
+    assert.deepEqual(await readFile(path.join(f.site,'public',name)),bytes);
+  }
+  assert.deepEqual(await readFile(path.join(dist,current.releaseMetadata.snapshotPath)),raw);
+  assert.deepEqual(await readFile(path.join(dist,snapshotMetadata(current.releaseMetadata.publicationId))),current.releaseRaw);
+});
 test('stage/check never persists a reservation; same request and unchanged index never allocate a second ID',async()=>{
  const f=await fixture(),d=await drop(f),before=await readFile(path.join(f.site,RELEASE_LEDGER));assert.equal((await importV4({...d,check:true})).result,'checked');assert.deepEqual(await readFile(path.join(f.site,RELEASE_LEDGER)),before);
  const first=await importV4(d),ledger=await readFile(path.join(f.site,RELEASE_LEDGER));assert.equal((await importV4({...d,publishedAt:'2026-10-30T00:00:00.000Z'})).result,'already-local-committed');assert.deepEqual(await readFile(path.join(f.site,RELEASE_LEDGER)),ledger);

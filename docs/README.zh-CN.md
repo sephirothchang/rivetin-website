@@ -38,19 +38,22 @@ Rivetin 是面向 CloudTower 的独立扩展平台，将主机终端、vCenter �
 
 ## 插件预览
 
-[v4 清单](../public/catalog/v4/plugins.json)收录 9 个插件，每个插件仅保留一个预览版本。所有条目均声明使用框架 API 1，适用于上述两个 CloudTower 版本，状态为草稿，不包含实际下载地址或软件包摘要。[清单元数据](../public/catalog/v4/release.json)提供清单编号和清单文件的 SHA-256 摘要。
+[v4 清单](../public/catalog/v4/plugins.json)收录 10 个插件，每个插件仅保留一个预览版本。所有条目均声明使用框架 API 1，适用于上述两个 CloudTower 版本，状态为草稿，不包含实际下载地址或软件包摘要。[清单元数据](../public/catalog/v4/release.json)提供清单编号和清单文件的 SHA-256 摘要。
 
 | 插件 | 预览版本 | 最低 Rivetin 版本 |
 | --- | --- | --- |
 | [公共 SSH 通道](https://rivetin.dev/#extension-ssh) | `0.3.0-alpha.2` | `0.4.0-alpha.1` |
 | [主机终端](https://rivetin.dev/#extension-terminal) | `0.2.0-alpha.2` | `0.4.0-alpha.1` |
 | [vCenter 纳管](https://rivetin.dev/#extension-vcenter) | `0.3.0-alpha.2` | `0.4.0-alpha.1` |
+| [网络拓扑可视化编辑](https://rivetin.dev/#extension-topology) | `0.2.0-alpha.23` | `0.4.0-alpha.1` |
 | [防勒索快照保护](https://rivetin.dev/#extension-ransomware) | `0.2.0-alpha.2` | `0.4.0-alpha.1` |
 | [自动巡检](https://rivetin.dev/#extension-inspection) | `0.2.0-alpha.2` | `0.4.0-alpha.1` |
 | [磁盘健康](https://rivetin.dev/#extension-smart) | `0.3.0-alpha.2` | `0.4.0-alpha.1` |
 | [IPMI 地址跳转](https://rivetin.dev/#extension-ipmi) | `0.2.0-alpha.2` | `0.3.1-alpha.104` |
 | [右键菜单](https://rivetin.dev/#extension-context) | `0.6.0-alpha.2` | `0.3.1-alpha.104` |
 | [深色模式](https://rivetin.dev/#extension-dark) | `0.2.0-alpha.2` | `0.3.0` |
+
+[网络拓扑可视化编辑指南](https://rivetin.dev/docs/plugins/network-topology.html)介绍了如何绘制蓝图并预检变更。本版已在 CloudTower 4.10.0 的两个集群上实测蓝图编辑，应用和回滚仅在隔离环境中通过模拟 CloudTower 验证。
 
 ## 构建与验证官网
 
