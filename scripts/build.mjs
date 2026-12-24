@@ -13,6 +13,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const digest = content => createHash('sha256').update(content).digest('hex').slice(0,12);
 const languageFiles=Object.entries(dictionaries).map(([code,pack])=>({code,asset:`assets/${code}.json`,json:JSON.stringify(pack)}));
 const assetVersions={
+  'assets/mark.svg':digest(await readFile(path.join(root,'src','mark.svg'))),
   'assets/site.js':digest(await readFile(path.join(root,'src','site-v2.js'))),
   'assets/styles.css':digest(await readFile(path.join(root,'src','styles-v2.css'))),
 };

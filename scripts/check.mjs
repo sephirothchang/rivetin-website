@@ -57,7 +57,18 @@ for(const name of activeFiles)assert.deepEqual(await readFile(path.join(root,nam
 for(const name of ['catalog/plugins.json',...catalogState.packages.map(record=>record.path.slice(1)).filter(name=>!activeFiles.includes(name))]){
   await assert.rejects(stat(path.join(root,name)),{code:'ENOENT'},'Archived catalog files must stay out of the active site');
 }
+const badge = await readFile(path.join(root,'assets/mark.svg'),'utf8');
+assert.equal(badge, await readFile(new URL('../src/mark.svg',import.meta.url),'utf8'));
+const badgeVersion = createHash('sha256').update(badge).digest('hex').slice(0,12);
+const symbol = badge.match(/<g transform="translate\(6 6\)">([\s\S]+?)<\/g>/u)?.[1];
+assert.match(badge, /viewBox="0 0 48 48"[^>]*><rect [^>]*rx="11" fill="#FFFFFF" stroke="#D5DEE6"/u);
+assert.match(symbol, /^<circle cx="10" cy="8\.8" r="2\.85" fill="#FF5216"\/><path d="[^"]+" stroke="#18232E" stroke-width="4\.4" stroke-linecap="round" stroke-linejoin="round"\/>$/u);
 for (const [name, html] of documents) {
+  assert.ok(html.includes(`rel="icon" href="/assets/mark.svg?v=${badgeVersion}"`), name+' versioned favicon');
+  for (const section of [html.match(/<header\b[\s\S]*?<\/header>/u)?.[0], html.match(/<footer\b[\s\S]*?<\/footer>/u)?.[0]]) {
+    const marks = [...(section || '').matchAll(/<svg class="brand-mark"[^>]*aria-hidden="true"[^>]*viewBox="0 0 36 36" fill="none">([\s\S]*?)<\/svg>/gu)];
+    assert.deepEqual(marks.map(m => m[1]), [symbol.replace('#18232E', 'currentColor')], name+' shares the badge geometry');
+  }
   assert.ok(html.includes('<html lang="en"'),name+' defaults to English');
   assert.deepEqual([...html.matchAll(/data-locale="([^"]+)"/gu)].map(match=>match[1]),languages);
   assert.ok(html.includes('data-locale="en" aria-pressed="true"'));

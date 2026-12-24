@@ -30,7 +30,7 @@ const paths = {
   github: '<path d="M9 20c-5 1-5-3-7-3m14 6v-4a4 4 0 0 0-1-3c3 0 6-1 6-6a5 5 0 0 0-1-4 5 5 0 0 0 0-4s-2-1-4 1a14 14 0 0 0-8 0C6 1 4 2 4 2a5 5 0 0 0 0 4 5 5 0 0 0-1 4c0 5 3 6 6 6a4 4 0 0 0-1 3v4" transform="translate(0 -1)"/>',
 };
 const icon = (name, css = '') => `<svg class="icon ${css}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.arrow}</svg>`;
-const mark = '<svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M7 29V7h12c7 0 10 4 10 8s-3 8-10 8H7m12 0 10 6" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><circle cx="7" cy="7" r="2.5" fill="currentColor"/><circle cx="7" cy="29" r="2.5" fill="currentColor"/></svg>';
+const mark = '<svg class="brand-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none"><circle cx="10" cy="8.8" r="2.85" fill="#FF5216"/><path d="M10 16.35V27.8M17.55 8.4H20.2a5.75 5.75 0 0 1 0 11.5h-2.65M20.2 19.9 26 27.8" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const brand = `<span class="brand">${mark}<span>Rivetin</span></span>`;
 
 export const extensions = attachProjectState(project).map(extension=>({...extension,...selectPluginReleases(extension.id,catalogState,project.frameworkVersion)}));
