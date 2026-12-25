@@ -35,8 +35,8 @@
       "publishedAt": "2026-12-25T20:33:10.565Z",
       "metadataSHA256": "cfc3649db1abd99b4a858817107ebc95f1c5c0acdc899922f4d2d1ef6b4d1c50",
       "metadataBytes": 371,
-      "status": "local-committed",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-25T20:50:51.793Z"
     }
   ]
 }
