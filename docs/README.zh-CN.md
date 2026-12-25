@@ -29,7 +29,20 @@ Rivetin 是面向 CloudTower 的独立扩展平台，将主机终端、vCenter �
 
 官网使用已核对的手册快照独立构建。更新时先审阅新版内容及脱敏示意图，在 `scripts/import-developer-guide.mjs` 中更新固定摘要，运行 `node scripts/import-developer-guide.mjs <guide.html>` 并同步 `src/developer-en.mjs`。导入时排除源码附件和离线阅读器。发布前检查构建、内容与交互。
 
-## 内部预览
+## 从发行清单同步
+
+官网通过主项目生成的 `public-input.json` 接收版本、插件预览和兼容声明。只接收预览元数据。安装器、平台包、插件 ZIP 和业务镜像仅在私有仓库中交付。新增插件须先补齐官网文案、各语言翻译、操作指南和必要的字体字符。
+
+主项目的本地演练会在隔离副本中执行下列同步。第一条命令会写入副本的项目快照、目录和账本。第二条只读复核。
+
+```sh
+npm run sync:project -- --input <public-input.json>
+npm run sync:project -- --input <public-input.json> --check
+```
+
+演练数据标记为 `rehearsal`，只允许在本地副本使用 `node scripts/check.mjs --production --rehearsal` 验证。Pages 的生产检查拒绝演练快照。正式同步需要已经确认的私有发行和官网发布授权。提交后按目录编号核对 HTTPS 返回内容及摘要。使用 Chrome MCP 验证本地页面和交互。
+
+## 历史内部预览 0.4.0-alpha.3
 
 **暂未开放下载。** 官网展示组件功能、版本与兼容性，不提供安装器、离线包或插件包。[使用指南](https://rivetin.dev/guide.html)中的安装步骤适用于已取得内部构建的团队。
 
@@ -42,9 +55,9 @@ Rivetin 是面向 CloudTower 的独立扩展平台，将主机终端、vCenter �
 
 目标服务器使用 Linux AMD64。本次在 CloudTower 4.10.0 测试环境完成了实机升级和服务健康检查。CloudTower 4.9.0 仅完成离线验证。macOS 安装器已交叉编译，尚未在 Mac 上实测。
 
-## 插件预览
+## 历史插件预览 0.4.0-alpha.3
 
-[v4 清单](../public/catalog/v4/plugins.json)收录 10 个插件，每个插件仅保留一个预览版本。所有条目均声明使用框架 API 1，适用于上述两个 CloudTower 版本，状态为草稿，不包含实际下载地址或软件包摘要。[清单元数据](../public/catalog/v4/release.json)提供清单编号和清单文件的 SHA-256 摘要。
+当时的 [v4 清单](../public/catalog/v4/plugins.json)收录 10 个插件，每个插件仅保留一个预览版本。所有条目均声明使用框架 API 1，适用于上述两个 CloudTower 版本，状态为草稿，不包含实际下载地址或软件包摘要。[清单元数据](../public/catalog/v4/release.json)提供清单编号和清单文件的 SHA-256 摘要。
 
 | 插件 | 预览版本 | 最低 Rivetin 版本 |
 | --- | --- | --- |

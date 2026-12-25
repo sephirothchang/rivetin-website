@@ -76,10 +76,11 @@ test('both languages show preview versions and metadata without distributing pac
   const { chineseHtml } = await import('../src/localization.mjs');
   const home = pages['index.html'];
   const guide = pages['guide.html'];
-  assert.equal(project.frameworkSourcePublication.version,project.frameworkVersion);
+  if(project.candidateRelease.status==='rehearsal') assert.equal(project.frameworkSourcePublication,null);
+  else assert.equal(project.frameworkSourcePublication.version,project.frameworkVersion);
   assert.equal(project.frameworkVersion,project.candidateRelease.version);
   assert.equal(project.publicInstallerAvailable,false);
-  assert.equal(project.candidateRelease.currentDeployment,'test-environment');
+  assert.equal(project.candidateRelease.currentDeployment,project.candidateRelease.status==='preview'?'test-environment':'unverified');
   assert.match(chineseHtml(home), /开发预览/u);
   assert.doesNotMatch(chineseHtml(home), /内部测试|暂未开放下载/u);
   assert.ok(home.includes('Built around<br>the work you do.'));
@@ -103,7 +104,7 @@ test('both languages show preview versions and metadata without distributing pac
     assert.equal(e.preview.status,'draft');
     assert.equal(e.preview.downloadPath,null);
     assert.equal(e.preview.sha256,null);
-    assert.deepEqual(e.preview.compatibility.towerBuilds,['4.9.0','4.10.0']);
+    assert.deepEqual(e.preview.compatibility.towerBuilds,e.declaredTowerBuilds);
     assert.ok(home.includes(e.preview.version));
     const url='docs/plugins/'+e.id.replace(/^rivetin-/u,'')+'.html';
     assert.ok(guide.includes('href="/'+url+'"'));
@@ -116,8 +117,8 @@ test('both languages show preview versions and metadata without distributing pac
     assert.doesNotMatch(page,/[A-Z]:[\\/]|\.local[\\/]|\.private\.json|scopeId|hostId=|\.rivetin\.json/u);
   }
   assert.match(guide,/4\.9\.0 passed offline checks only/u);
-  assert.match(guide,/4\.10\.0 in a test environment/u);
-  assert.match(guide,/not been run on a Mac/u);
+  assert.match(guide,/targets CloudTower 4\.10\.0/u);
+  assert.ok(guide.includes('Rivetin/installer/CLI/rust/build.sh'));
   assert.ok(guide.includes('--ssh-hostkey') && guide.includes('--verify-tls'));
   assert.match(chineseHtml(guide),/4\.9\.0 仅通过离线校验/u);
 });

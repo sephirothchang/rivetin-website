@@ -29,7 +29,11 @@ The Developers link opens `/developers.html` after Docs. The guide uses Simplifi
 
 The site builds from the reviewed guide snapshot. To refresh it, review the new edition and anonymized figures, update the pinned digest in `scripts/import-developer-guide.mjs`, run `node scripts/import-developer-guide.mjs <guide.html>` and update `src/developer-en.mjs`. The importer excludes source attachments and the offline reader. Run the build, content checks and interaction tests before publication.
 
-## Internal preview
+## Sync a release
+
+The private project supplies a reviewed `public-input.json` containing component versions and catalog metadata. Run `npm run sync:project -- --input <file>` in an isolated copy and repeat with `--check` to verify the snapshot. The catalog only accepts draft entries with no package links or digests. Review translations and guides for each new extension. Pages rejects rehearsal snapshots. Release artifacts stay in the private repository.
+
+## Internal preview history for 0.4.0-alpha.3
 
 **Downloads are closed.** The website describes the components and their compatibility. It does not distribute installers, offline bundles or plugin packages. The [guide](https://rivetin.dev/guide.html) includes instructions for teams that already have an internal build.
 
@@ -42,9 +46,9 @@ The site builds from the reviewed guide snapshot. To refresh it, review the new 
 
 The target server must run Linux AMD64. We tested the upgrade and checked service health on CloudTower 4.10.0 in a test environment. CloudTower 4.9.0 passed offline checks only. The macOS installer was cross-compiled and has not been run on a Mac.
 
-## Extension preview
+## Extension preview history for 0.4.0-alpha.3
 
-The [v4 catalog](public/catalog/v4/plugins.json) lists one preview version per extension. All ten entries declare framework API 1 and both CloudTower builds. Each has draft status and no package URL or package digest. The [catalog metadata](public/catalog/v4/release.json) identifies the list and its SHA-256 digest.
+The [v4 catalog](public/catalog/v4/plugins.json) listed one preview version per extension. All ten entries declared framework API 1 and both CloudTower builds. Each has draft status and no package URL or package digest. The [catalog metadata](public/catalog/v4/release.json) identifies the list and its SHA-256 digest.
 
 | Extension | Preview version | Minimum Rivetin version |
 | --- | --- | --- |

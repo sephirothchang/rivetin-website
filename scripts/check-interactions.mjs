@@ -8,7 +8,7 @@ import { attachProjectState, extensionCopy } from '../src/extension-copy.mjs';
 // Optional offline QA reuses the adjacent project's installed jsdom. It does not
 // load URLs, fetch resources, launch a browser, or access the system clipboard.
 const root = path.resolve(fileURLToPath(new URL('../',import.meta.url)));
-const require = createRequire(path.join(root,'../rivetin/Rivetin/framework/package.json'));
+const require = createRequire(path.resolve(process.env.RIVETIN_PROJECT_ROOT || path.join(root,'../rivetin'),'Rivetin/framework/package.json'));
 const { JSDOM } = require('jsdom');
 const script = await readFile(path.join(root,'dist/assets/site.js'),'utf8');
 const passed = [];
@@ -111,7 +111,7 @@ developer.window.close();
 const home = await document('index.html');
 const h = home.window.document;
 const visibleRows = () => [...h.querySelectorAll('.extension-row')].filter(row=>!row.hidden);
-assert.equal(extensionCopy.length,10);
+assert.ok(extensionCopy.length>0);
 assert.equal(catalog.plugins.length,extensionCopy.length);
 assertPreviewOnly(h);
 assert.ok(h.querySelector('.hero .button[href="#extensions"]'));
@@ -235,7 +235,8 @@ for (const button of downloads) {
 assert.equal(requests,0);
 assert.equal(home.window.location.href,startUrl);
 passed.push('unavailable download buttons give only local feedback and reset after repeated clicks');
-for (const [category,count] of [['management',4],['infrastructure',4],['utilities',2],['all',extensionCopy.length]]) {
+for (const category of ['management','infrastructure','utilities','all']) {
+  const count=extensionCopy.filter(item=>category==='all'||item.category===category).length;
   h.querySelector(`[data-filter="${category}"]`).click();
   assert.equal(visibleRows().length,count);
   assert.equal(h.querySelector('.result-count').textContent,`${count} extension${count===1?'':'s'}`);
@@ -437,6 +438,7 @@ assert.equal(d.activeElement,d.querySelector('[data-os="0"]'));
 assert.ok(cliBlocks.some(code=>code.textContent.includes('verify --bundle ./rivetin-platform.tar --tower-build 4.10.0 --plugins all')));
 assert.ok(d.getElementById('panel-0').querySelector('code').textContent.includes('Get-FileHash'));
 assert.ok(d.getElementById('panel-1').querySelector('code').textContent.includes('shasum -a 256'));
+assert.ok([...d.querySelectorAll('.code-block code')].some(code=>code.textContent.startsWith('bash Rivetin/installer/CLI/rust/build.sh')));
 passed.push('platform executable paths, keyboard tabs and offline checks');
 let copied;
 Object.defineProperty(docs.window.navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copied=text;}}});
@@ -491,7 +493,7 @@ for (const dialog of bh.querySelectorAll('.extension-dialog[id^="detail-"]')) {
 assert.deepEqual([...bh.querySelectorAll('a[href]')].map(a=>a.href),beforeLinks);
 assert.deepEqual([...bh.querySelectorAll('code')].map(code=>code.textContent),beforeVersions);
 assert.equal(bilingualHome.window.location.href,homeUrl);
-assert.equal(bh.querySelector('.result-count').textContent,'4 个扩展');
+assert.equal(bh.querySelector('.result-count').textContent,extensionCopy.filter(x=>x.category==='infrastructure').length+' 个扩展');
 bh.querySelector('.mobile-toggle').click();
 assert.equal(bh.querySelector('.mobile-toggle').getAttribute('aria-label'),'关闭导航');
 bh.dispatchEvent(new bilingualHome.window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
@@ -499,7 +501,7 @@ assert.equal(bh.querySelector('.mobile-toggle').getAttribute('aria-label'),'打�
 chooseLanguage(bh);
 await settled();
 assert.equal(bh.documentElement.lang,'en');
-assert.equal(bh.querySelector('.result-count').textContent,'4 extensions');
+assert.equal(bh.querySelector('.result-count').textContent,extensionCopy.filter(x=>x.category==='infrastructure').length+' extensions');
 assert.equal(primaryDownload.querySelector('[role=status]').textContent,'Currently unavailable');
 assert.equal(bilingualHome.window.location.href,homeUrl);
 bilingualHome.window.close();
@@ -561,6 +563,7 @@ const pageTitle=page.title;
 const pageVersions=[...page.querySelectorAll('code')].map(e=>e.textContent);
 const homeLinks=[...page.querySelectorAll('a[href]')].map(e=>e.href);
 const homeLabels=[...page.querySelectorAll('.feature-open,.component-open,.extension-title h3')].map(e=>e.textContent.trim());
+const managementCount=extensionCopy.filter(x=>x.category==='management').length;
 page.querySelector('[data-filter="management"]').click();
 for (const code of [...packs.keys(),'en','fr','ru','en']) {
   await verifyChoice(page,code);
@@ -569,8 +572,8 @@ for (const code of [...packs.keys(),'en','fr','ru','en']) {
   assert.equal(page.title,local(pageTitle));
   assert.equal(page.querySelector('.preview-status').textContent.trim(),local('Developer preview'));
   assert.equal(page.querySelector('.save-setting text').textContent,local('Save'));
-  assert.equal(page.querySelector('.result-count').textContent,code==='ru'?'4 расширения':pack?.ui.count.other.replace('{n}','4')??'4 extensions');
-  assert.equal(page.querySelectorAll('.extension-row:not([hidden])').length,4);
+  assert.equal(page.querySelector('.result-count').textContent,(pack?.ui.count[new Intl.PluralRules(code).select(managementCount)]??pack?.ui.count.other??'{n} extensions').replace('{n}',String(managementCount)));
+  assert.equal(page.querySelectorAll('.extension-row:not([hidden])').length,managementCount);
   assert.deepEqual([...page.querySelectorAll('.feature-open,.component-open,.extension-title h3')].map(e=>e.textContent.trim()),homeLabels.map(local));
   assert.deepEqual([...page.querySelectorAll('code')].map(e=>e.textContent),pageVersions);
   assert.deepEqual([...page.querySelectorAll('a[href]')].map(e=>e.href),homeLinks);

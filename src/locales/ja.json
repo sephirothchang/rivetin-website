@@ -304,6 +304,8 @@
     "If either hash differs, stop and check the files with the build owner. Once both match, check the installer version and validate the bundle offline.": "片方でも値が異なる場合は作業を中止し、ビルド担当者にファイルを確認してください。両方が一致したらインストーラーのバージョンを確認し、パッケージをオフラインで検証します。",
     "Verify the offline bundle": "オフラインパッケージを検証",
     "Copy": "コピー",
+    "Building from authorized source": "アクセス権のあるソースコードからビルドする",
+    "Build the native Windows CLI": "Windows ネイティブ CLI をビルドする",
     "03 / Installation": "03 / インストール",
     "Run the internal installer": "内部用インストーラーの実行",
     "Open the interactive wizard": "対話式ウィザードを開く",
@@ -329,6 +331,7 @@
     "View the v4 preview": "v4 プレビューを見る"
   },
   "richMessages": {
+    "If you use the archived portable client, keep its binaries and recovery records together. To build the current installer, follow {0} from the repository root and use the matching offline bundle.": "アーカイブ済みのポータブルクライアントをお使いの場合は、バイナリと復旧記録を一緒に保管してください。現行のインストーラーをビルドするには、{0} の手順に従ってリポジトリのルートでコマンドを実行し、対応するオフラインバンドルを使用してください。",
     "Use {0} on Windows AMD64 or {1} on macOS ARM64.": "Windows AMD64 では {0}、macOS ARM64 では {1} を使用します。",
     "Rivetin {0} was upgraded and checked on CloudTower 4.10.0 in a test environment. CloudTower 4.9.0 passed offline checks only. The macOS installer was cross-compiled and has not been run on a Mac.": "テスト環境の CloudTower 4.10.0 で Rivetin {0} のアップグレードと動作確認を行いました。CloudTower 4.9.0 ではオフライン検証のみ実施しています。macOS 用インストーラーはクロスコンパイル済みですが、Mac 上での実行は未確認です。",
     "Put the installer, {0} and its checksum file {1} in one private, writable folder. Keep the original names and leave the archive intact.": "インストーラー、{0}、チェックサムファイル {1} を、アクセスを制限した書き込み可能な同じフォルダーに置きます。ファイル名は変更せず、アーカイブは展開しないでください。",

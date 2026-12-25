@@ -26,6 +26,8 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Verify website copy and project state
+        run: npm run test:content
       - name: Verify catalog import and byte integrity
         run: npm run test:catalog
       - name: Build production website

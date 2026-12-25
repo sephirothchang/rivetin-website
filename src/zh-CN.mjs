@@ -1,7 +1,9 @@
 // The site and guide share a dictionary. Keep version numbers in code elements.
 import { guideMessages, guideRichMessages } from './guide-zh.mjs';
 
+import { releaseMessages } from './release-copy.mjs';
 export const messages = {
+  ...releaseMessages('zh-CN'),
   "CloudTower": "CloudTower",
   "pod-01": "pod-01",
   "pod-02": "pod-02",
@@ -244,9 +246,13 @@ export const messages = {
   "Keep images and native status colors intact.": "保留图像和原生状态颜色。",
   "Sync your preference across tabs in the same browser.": "在同一浏览器的同站点标签页间同步偏好。",
   "The preference stays in your browser. If local storage is unavailable, the selection lasts for the current session.": "主题偏好只保存在当前浏览器。本地存储不可用时，选择仅在本次会话生效。",
+  "Building from authorized source": "从授权源码构建",
+  "Build the native Windows CLI": "构建 Windows 原生 CLI",
   ...guideMessages,
 };
 
 export const richMessages = {
+  ...releaseMessages('zh-CN',true),
+  "If you use the archived portable client, keep its binaries and recovery records together. To build the current installer, follow {0} from the repository root and use the matching offline bundle.": "如果仍在使用旧版便携客户端，请一并保留配套的程序文件和恢复记录。构建当前安装器时，请按照 {0} 的说明在仓库根目录执行命令，并选用匹配的离线包。",
   ...guideRichMessages,
 };

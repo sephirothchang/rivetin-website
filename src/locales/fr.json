@@ -304,6 +304,8 @@
     "If either hash differs, stop and check the files with the build owner. Once both match, check the installer version and validate the bundle offline.": "Si l’une des empreintes diffère, arrêtez-vous et vérifiez les fichiers avec le responsable de la version. Si les deux correspondent, contrôlez la version de l’installateur et validez le paquet hors ligne.",
     "Verify the offline bundle": "Vérification du paquet hors ligne",
     "Copy": "Copier",
+    "Building from authorized source": "Compiler à partir du code source avec les droits requis",
+    "Build the native Windows CLI": "Compiler la CLI native pour Windows",
     "03 / Installation": "03 / Installation",
     "Run the internal installer": "Lancer l’installateur interne",
     "Open the interactive wizard": "Ouvrir l’assistant interactif",
@@ -329,6 +331,7 @@
     "View the v4 preview": "Voir l’aperçu v4"
   },
   "richMessages": {
+    "If you use the archived portable client, keep its binaries and recovery records together. To build the current installer, follow {0} from the repository root and use the matching offline bundle.": "Si vous utilisez le client portable archivé, conservez ses binaires avec les informations de récupération. Pour compiler le programme d’installation actuel, suivez les instructions de {0} depuis la racine du dépôt et utilisez le paquet hors ligne correspondant.",
     "Use {0} on Windows AMD64 or {1} on macOS ARM64.": "Utilisez {0} sous Windows AMD64 ou {1} sous macOS ARM64.",
     "Rivetin {0} was upgraded and checked on CloudTower 4.10.0 in a test environment. CloudTower 4.9.0 passed offline checks only. The macOS installer was cross-compiled and has not been run on a Mac.": "Nous avons mis à niveau et vérifié Rivetin {0} sur CloudTower 4.10.0 dans un environnement de test. Seuls les contrôles hors ligne ont été effectués pour CloudTower 4.9.0. Le programme d’installation pour macOS a été produit par compilation croisée et n’a pas encore été exécuté sur un Mac.",
     "Put the installer, {0} and its checksum file {1} in one private, writable folder. Keep the original names and leave the archive intact.": "Placez le programme d’installation, {0} et le fichier de somme de contrôle {1} dans un même dossier privé accessible en écriture. Conservez les noms d’origine et laissez l’archive intacte.",

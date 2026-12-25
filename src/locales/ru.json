@@ -304,6 +304,8 @@
     "If either hash differs, stop and check the files with the build owner. Once both match, check the installer version and validate the bundle offline.": "При любом расхождении остановитесь и проверьте файлы вместе с ответственным за сборку. Если обе суммы совпадают, проверьте версию установщика и выполните автономную проверку пакета.",
     "Verify the offline bundle": "Проверка автономного пакета",
     "Copy": "Копировать",
+    "Building from authorized source": "Сборка из исходного кода при наличии доступа",
+    "Build the native Windows CLI": "Собрать нативный CLI для Windows",
     "03 / Installation": "03 / Установка",
     "Run the internal installer": "Запустите внутренний установщик",
     "Open the interactive wizard": "Запуск интерактивного мастера",
@@ -329,6 +331,7 @@
     "View the v4 preview": "Открыть каталог v4"
   },
   "richMessages": {
+    "If you use the archived portable client, keep its binaries and recovery records together. To build the current installer, follow {0} from the repository root and use the matching offline bundle.": "Если вы используете архивную версию портативного клиента, храните её исполняемые файлы вместе с данными для восстановления. Чтобы собрать актуальный установщик, следуйте инструкциям в {0} из корневого каталога репозитория и используйте соответствующий автономный пакет.",
     "Use {0} on Windows AMD64 or {1} on macOS ARM64.": "Для Windows AMD64 используйте {0}, для macOS ARM64 — {1}.",
     "Rivetin {0} was upgraded and checked on CloudTower 4.10.0 in a test environment. CloudTower 4.9.0 passed offline checks only. The macOS installer was cross-compiled and has not been run on a Mac.": "В тестовой среде CloudTower 4.10.0 мы обновили Rivetin до версии {0} и проверили его работу. Для CloudTower 4.9.0 выполнены только автономные проверки. Установщик для macOS собран путём кросс-компиляции и пока не запускался на Mac.",
     "Put the installer, {0} and its checksum file {1} in one private, writable folder. Keep the original names and leave the archive intact.": "Поместите установщик, {0} и файл контрольной суммы {1} в одну папку с ограниченным доступом и правом записи. Сохраните исходные имена файлов и не распаковывайте архив.",

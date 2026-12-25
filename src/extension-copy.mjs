@@ -1,6 +1,9 @@
 // Review the overview and guide together for each plugin version. The catalog
 // supplies the exact version and compatibility shown on the website.
-export const extensionCopy = [
+import { readFileSync } from 'node:fs';
+import { additions } from './release-copy.mjs';
+
+const original = [
   {
     key: 'ssh', id: 'rivetin-ssh-channel', reviewedVersion: '0.3.0-alpha.2',
     name: 'SSH Channel', enhancement: 'Connections', category: 'infrastructure', icon: 'key',
@@ -176,7 +179,13 @@ export const extensionCopy = [
   },
 ];
 
+// Derive the active subset from the reviewed website input, never by directory order.
+const state = JSON.parse(readFileSync(new URL('./project-state.json',import.meta.url)));
+const reviewed = state.copyVersions ?? Object.fromEntries(original.map(item=>[item.id,item.reviewedVersion]));
+export const extensionCopy = [...original,...additions].filter(item=>Object.hasOwn(reviewed,item.id))
+  .map(item=>({...item,reviewedVersion:reviewed[item.id]}));
 export function attachProjectState(project) {
+  if(project.extensions.length!==extensionCopy.length) throw Error('Review website copy for selected plugins');
   return extensionCopy.map(copy => {
     const metadata = project.extensions.find(extension => extension.id === copy.id);
     if (!metadata || metadata.version !== copy.reviewedVersion) {

@@ -26,6 +26,7 @@ const paths = {
   chevron: '<path d="m7 10 5 5 5-5"/>',
   link: '<path d="m9 15 6-6m-8 4-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m4 7 1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(2 1) scale(.9)"/>',
   menu: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h7M7 17h10"/>',
+  assistant: '<rect x="3" y="6" width="18" height="14" rx="4"/><path d="M12 3v3m-4 5v2m8-2v2m-6 3h4M1 11v4m22-4v4"/>',
   terminal: '<path d="m5 6 6 6-6 6m8 0h6"/>',
   disk: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/><path d="m16 16 2 2"/>',
   github: '<path d="M9 20c-5 1-5-3-7-3m14 6v-4a4 4 0 0 0-1-3c3 0 6-1 6-6a5 5 0 0 0-1-4 5 5 0 0 0 0-4s-2-1-4 1a14 14 0 0 0-8 0C6 1 4 2 4 2a5 5 0 0 0 0 4 5 5 0 0 0-1 4c0 5 3 6 6 6a4 4 0 0 0-1 3v4" transform="translate(0 -1)"/>',

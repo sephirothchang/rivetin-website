@@ -129,7 +129,7 @@ export function documentation({ project, extensions, icon }) {
       <a class="text-link" href="/${pluginGuidePath(extensions[0])}">Browse plugin guides ${icon('arrow')}</a>
       <div class="docs-notice"><span class="note-dot"></span><div>
         <strong>Internal test coverage</strong>
-        <p>Rivetin <code>${escape(project.frameworkVersion)}</code> was upgraded and checked on CloudTower 4.10.0 in a test environment. CloudTower 4.9.0 passed offline checks only. The macOS installer was cross-compiled and has not been run on a Mac.</p>
+        <p>Rivetin <code>${escape(project.frameworkVersion)}</code> targets CloudTower 4.10.0. CloudTower 4.9.0 passed offline checks only.</p>
       </div></div>
 
       <section id="compatibility">
@@ -150,6 +150,13 @@ export function documentation({ project, extensions, icon }) {
         <p>If either hash differs, stop and check the files with the build owner. Once both match, check the installer version and validate the bundle offline.</p>
         ${codeBlock('Verify the offline bundle', verify, true)}
         <p>For CloudTower <code>4.9.0</code>, replace <code>4.10.0</code> in the command. This check validates all bundled plugins for a fresh install without contacting the server.</p>
+        <details class="docs-details">
+          <summary>Building from authorized source</summary>
+          <div>
+            <p>If you use the archived portable client, keep its binaries and recovery records together. To build the current installer, follow <code>Rivetin/installer/CLI/README.md</code> from the repository root and use the matching offline bundle.</p>
+            ${codeBlock('Build the native Windows CLI', 'bash Rivetin/installer/CLI/rust/build.sh "$PWD/release/installer-candidate" windows/amd64')}
+          </div>
+        </details>
       </section>
 
       <section id="installation">

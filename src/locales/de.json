@@ -304,6 +304,8 @@
     "If either hash differs, stop and check the files with the build owner. Once both match, check the installer version and validate the bundle offline.": "Weicht eine Prüfsumme ab, halten Sie an und klären Sie die Dateien mit der für den Build zuständigen Person. Stimmen beide überein, prüfen Sie die Installerversion und validieren Sie das Paket offline.",
     "Verify the offline bundle": "Offline-Paket prüfen",
     "Copy": "Kopieren",
+    "Building from authorized source": "Aus dem freigegebenen Quellcode bauen",
+    "Build the native Windows CLI": "Native Windows-CLI erstellen",
     "03 / Installation": "03 / Installation",
     "Run the internal installer": "Internes Installationsprogramm starten",
     "Open the interactive wizard": "Interaktiven Assistenten öffnen",
@@ -329,6 +331,7 @@
     "View the v4 preview": "Vorschau v4 öffnen"
   },
   "richMessages": {
+    "If you use the archived portable client, keep its binaries and recovery records together. To build the current installer, follow {0} from the repository root and use the matching offline bundle.": "Falls Sie den archivierten portablen Client verwenden, bewahren Sie die Binärdateien zusammen mit den Wiederherstellungsdaten auf. Folgen Sie für den aktuellen Installer der Anleitung in {0} im Stammverzeichnis des Repositorys und verwenden Sie das passende Offline-Paket.",
     "Use {0} on Windows AMD64 or {1} on macOS ARM64.": "Verwenden Sie {0} unter Windows AMD64 oder {1} unter macOS ARM64.",
     "Rivetin {0} was upgraded and checked on CloudTower 4.10.0 in a test environment. CloudTower 4.9.0 passed offline checks only. The macOS installer was cross-compiled and has not been run on a Mac.": "In einer Testumgebung mit CloudTower 4.10.0 haben wir Rivetin auf {0} aktualisiert und geprüft. Für CloudTower 4.9.0 wurden nur Offline-Prüfungen durchgeführt. Das Installationsprogramm für macOS wurde per Cross-Compiling erstellt und noch nicht auf einem Mac ausgeführt.",
     "Put the installer, {0} and its checksum file {1} in one private, writable folder. Keep the original names and leave the archive intact.": "Legen Sie das Installationsprogramm, {0} und die Prüfsummendatei {1} im selben privaten Ordner mit Schreibzugriff ab. Behalten Sie die ursprünglichen Dateinamen bei und lassen Sie das Archiv unverändert.",

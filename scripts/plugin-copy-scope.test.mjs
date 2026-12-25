@@ -7,11 +7,11 @@ import { readFileSync } from 'node:fs';
 const byKey = Object.fromEntries(extensionCopy.map(item=>[item.key,item]));
 
 test('active release lists only the reviewed extensions with Chinese copy', () => {
-  const expected = ['context','dark','inspection','ipmi','ransomware','smart','ssh','terminal','topology','vcenter'];
-  assert.deepEqual(Object.keys(byKey).sort(),expected);
+  const expected = JSON.parse(readFileSync(new URL('../public/catalog/v4/plugins.json',import.meta.url))).plugins.map(p=>p.id).sort();
+  assert.deepEqual(extensionCopy.map(item=>item.id).sort(),expected);
   assert.equal(new Set(extensionCopy.map(item=>item.id)).size,expected.length);
   for (const item of extensionCopy) {
-    assert.match(item.reviewedVersion,/^\d+\.\d+\.\d+-alpha\.\d+$/u);
+    assert.match(item.reviewedVersion,/^\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?$/u);
     assert.equal(item.status,'Preview release');
     assert.equal(item.capabilities.length,3);
     assert.equal(item.steps.length,3);

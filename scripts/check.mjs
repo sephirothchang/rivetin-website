@@ -17,7 +17,11 @@ const production = process.argv.includes('--production');
 const catalogState=await publicCatalogState(path.dirname(root));
 assert.equal(project.candidateRelease.catalogSHA256, catalogState.releaseMetadata.catalogSHA256);
 assert.equal(project.frameworkVersion, project.candidateRelease.version);
-assert.equal(project.candidateRelease.commit, project.frameworkSourcePublication.commit);
+if(project.candidateRelease.status==='rehearsal'){
+  assert(!production || process.argv.includes('--rehearsal'),'Rehearsal data cannot be deployed');
+  assert.equal(project.frameworkSourcePublication,null);
+}
+else assert.equal(project.candidateRelease.commit, project.frameworkSourcePublication.commit);
 assert.deepEqual(project.catalogPublication, catalogSummary(catalogState));
 assert.equal(catalogState.packages.length, 0, 'This site only lists previews');
 assert.equal(catalogState.v4Catalog.plugins.length, project.extensions.length);
@@ -260,12 +264,12 @@ assert.ok(guide.includes('data-cli-executable="./rivetin-cli"'));
 assert.ok(guide.includes('--ssh-hostkey') && guide.includes('--verify-tls'));
 assert.equal(project.schemaVersion, 2);
 assert.equal(project.publicInstallerAvailable, false);
-assert.equal(project.candidateRelease.currentDeployment, 'test-environment');
-assert.equal(project.candidateRelease.status, 'preview');
+assert.equal(project.candidateRelease.currentDeployment,project.candidateRelease.status==='preview'?'test-environment':'unverified');
+assert.ok(['preview','private','rehearsal'].includes(project.candidateRelease.status));
 assert.ok(guide.includes('Downloads are currently unavailable.'));
-assert.ok(guide.includes('CloudTower 4.10.0 in a test environment'));
+assert.ok(guide.includes('targets CloudTower 4.10.0'));
 assert.ok(guide.includes('CloudTower 4.9.0 passed offline checks only'));
-assert.ok(guide.includes('has not been run on a Mac'));
+assert.ok(guide.includes('Rivetin/installer/CLI/rust/build.sh'));
 for (const html of [homepage, guide]) {
   assert.doesNotMatch(html,/0\.2\.6|\.rivetin\.json|rivetin-linux-amd64/iu);
 }

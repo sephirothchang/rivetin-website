@@ -1,3 +1,4 @@
+import { releaseMessages } from './release-copy.mjs';
 import { developerMessages } from './developers.mjs';
 import { readFileSync } from 'node:fs';
 import { extensionCopy } from './extension-copy.mjs';
@@ -61,7 +62,9 @@ export const dictionaries = {
 for (const code of Object.keys(namedLanguages)) {
   if (code==='en' || code==='zh-CN') continue;
   const file=new URL('./locales/'+code+'.json',import.meta.url);
-  dictionaries[code]={ ...JSON.parse(readFileSync(file,'utf8')), locale:code };
+  const base=JSON.parse(readFileSync(file,'utf8'));
+  dictionaries[code]={ ...base, locale:code, messages:{...releaseMessages(code),...base.messages},
+    richMessages:{...releaseMessages(code,true),...base.richMessages} };
 }
 for (const pack of Object.values(dictionaries)) {
   for (const {name} of extensionCopy) pack.labels[name+' — Rivetin']=pack.messages[name]+' — Rivetin';

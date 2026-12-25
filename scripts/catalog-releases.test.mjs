@@ -91,7 +91,7 @@ test('other legacy-only or source-only plugins never inherit the published IPMI 
 test('source and compatibility versions use numeric prerelease precedence; public packages remain formal', () => {
   const ordered=['0.2.17-alpha.9','0.2.17-alpha.9.trial.py312.2','0.2.17-alpha.9.trial.py312.10','0.2.17-alpha.10','0.2.17-beta','0.2.17'];
   for(let i=1;i<ordered.length;i++)assert.equal(compareReleaseVersions(ordered[i-1],ordered[i]),-1);
-  for(const bad of ['0.2.17-alpha-09','0.2.17-alpha.09','0.2.17-alpha.0','0.2.17-alpha.9.trial.py312.01','0.2.17-beta.1','0.2.17-alpha.9\n','0.2.17+trial'])assert.equal(parseReleaseVersion(bad),null);
+  for(const bad of ['0.2.17-alpha-09','0.2.17-alpha.09','0.2.17-alpha.0','0.2.17-alpha.9.trial.py312.01','0.2.17-beta.0','0.2.17-alpha.9\n','0.2.17+trial'])assert.equal(parseReleaseVersion(bad),null);
   const active=entry('rivetin-ipmi-redirection','0.1.4',2);
   active.compatibility.frameworkMinVersion='0.2.17-alpha.10';
   delete active.compatibility.frameworkMaxVersionExclusive;
