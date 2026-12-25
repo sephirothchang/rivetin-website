@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "currentPublicationId": "ML-V4-261216.0",
+  "currentPublicationId": "ML-V4-261226.0",
   "releases": [
     {
       "publicationId": "ML-V4-261215.2",
@@ -25,6 +25,18 @@
       "metadataBytes": 371,
       "status": "verified",
       "verifiedAt": "2026-12-16T00:03:16.937Z"
+    },
+    {
+      "publicationId": "ML-V4-261226.0",
+      "catalogSchemaVersion": 4,
+      "catalogSHA256": "d1398cb093387c6c854935e180f9db223702c2d1d6e834b422ac6ceaba22d1bf",
+      "catalogBytes": 15461,
+      "snapshotPath": "/catalog/v4/releases/ML-V4-261226.0/plugins.json",
+      "publishedAt": "2026-12-25T20:33:10.565Z",
+      "metadataSHA256": "cfc3649db1abd99b4a858817107ebc95f1c5c0acdc899922f4d2d1ef6b4d1c50",
+      "metadataBytes": 371,
+      "status": "local-committed",
+      "verifiedAt": null
     }
   ]
 }

@@ -1,0 +1,10 @@
+{
+  "metadataSchemaVersion": 1,
+  "publicationId": "ML-V4-261226.0",
+  "catalogSchemaVersion": 4,
+  "catalogPath": "/catalog/v4/plugins.json",
+  "catalogSHA256": "d1398cb093387c6c854935e180f9db223702c2d1d6e834b422ac6ceaba22d1bf",
+  "catalogBytes": 15461,
+  "snapshotPath": "/catalog/v4/releases/ML-V4-261226.0/plugins.json",
+  "publishedAt": "2026-12-25T20:33:10.565Z"
+}
