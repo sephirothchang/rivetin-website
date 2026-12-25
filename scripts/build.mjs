@@ -1,5 +1,5 @@
 import { englishEdition } from '../src/developer-en.mjs';
-import { mkdir, copyFile, writeFile, cp, unlink, readFile } from 'node:fs/promises';
+import { mkdir, copyFile, writeFile, cp, unlink, readFile, lstat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -47,7 +47,10 @@ for (const [source, name] of [['styles-v2.css', 'styles.css'], ['site-v2.js', 's
 }
 await cp(path.join(root, 'src', 'fonts'), path.join(root, 'dist', 'assets', 'fonts'), { recursive: true });
 for (const {asset,json} of languageFiles) await writeFile(path.join(root,'dist',asset),json);
-await writeFile(path.join(root, 'dist', '.nojekyll'), '');
+// Pages uploads omit dotfiles. Retire only the empty marker from older builds.
+const marker = path.join(root, 'dist', '.nojekyll');
+const oldMarker = await lstat(marker).catch(error => { if (error.code !== 'ENOENT') throw error; });
+if (oldMarker?.isFile() && oldMarker.size === 0) await unlink(marker);
 await copyPublicCatalog(root,path.join(root,'dist'),{activeOnly:true});
 await writeFile(path.join(root, 'dist', 'robots.txt'), production ? 'User-agent: *\nAllow: /\nSitemap: https://rivetin.dev/sitemap.xml\n' : 'User-agent: *\nDisallow: /\n');
 await writeFile(path.join(root, 'dist', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${Object.keys(pages).filter(page=>page!=='404.html').map(page=>page==='index.html'?'':page).sort().map(page=>`<url><loc>https://rivetin.dev/${page}</loc></url>`).join('')}</urlset>\n`);

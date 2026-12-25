@@ -88,7 +88,7 @@ for (const id of diagrams) {
 }
 const expectedFiles = [
   'assets/developers.js','assets/developer-guide.json',...[...diagrams].map(id=>'assets/slots/'+id+'.webp'),
-  '.nojekyll','404.html','developers.html','guide.html','index.html','robots.txt','sitemap.xml',
+  '404.html','developers.html','guide.html','index.html','robots.txt','sitemap.xml',
   'assets/mark.svg','assets/site.js','assets/styles.css',...languageFiles.keys(),
   ...['dm-mono-400.woff2','dm-mono-500.woff2','dm-mono-OFL.txt','dm-sans-400.woff2',
       'dm-sans-OFL.txt','fonts.css','noto-sans-sc-characters.txt','noto-sans-sc-OFL.txt',
