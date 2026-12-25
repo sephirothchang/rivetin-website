@@ -8,7 +8,7 @@ import { attachProjectState, extensionCopy } from '../src/extension-copy.mjs';
 // Optional offline QA reuses the adjacent project's installed jsdom. It does not
 // load URLs, fetch resources, launch a browser, or access the system clipboard.
 const root = path.resolve(fileURLToPath(new URL('../',import.meta.url)));
-const require = createRequire(path.join(root,'../rivetin/framework/package.json'));
+const require = createRequire(path.join(root,'../rivetin/Rivetin/framework/package.json'));
 const { JSDOM } = require('jsdom');
 const script = await readFile(path.join(root,'dist/assets/site.js'),'utf8');
 const passed = [];
@@ -58,11 +58,56 @@ function assertPreviewOnly(doc) {
       assert.ok(['https://rivetin.dev/','https://github.com/sephirothchang/rivetin-website'].includes(target.href),target.href);
       continue;
     }
-    assert.ok(['/','/index.html','/guide.html','/404.html','/catalog/v4/plugins.json','/catalog/v4/release.json'].includes(target.pathname) || pluginGuides.has(target.pathname),target.pathname);
+    assert.ok(['/','/index.html','/guide.html','/developers.html','/404.html','/catalog/v4/plugins.json','/catalog/v4/release.json'].includes(target.pathname) || pluginGuides.has(target.pathname),target.pathname);
   }
   assert.doesNotMatch(doc.documentElement.outerHTML,/\/downloads\/|\/releases\/download\/|\b[a-f0-9]{64}\b/iu);
 }
 
+// Only the developer guide has two languages. Unsupported preferences must
+// survive a visit to that page, so the rest of the site can restore them.
+for (const preferred of languages) {
+  const dev=await document('developers.html',w=>w.sessionStorage.setItem('rivetin.site.language',preferred));
+  const doc=dev.window.document;
+  await settled();
+  assert.deepEqual([...doc.querySelectorAll('[data-locale]')].map(x=>x.lang),['en','zh-CN']);
+  assert.equal(doc.documentElement.lang,preferred==='zh-CN'?'zh-CN':'en');
+  assert.equal(dev.window.sessionStorage.getItem('rivetin.site.language'),preferred);
+  for (const scope of ['.main-nav','.mobile-menu']) {
+    assert.equal(doc.querySelector(scope+' a[href="/guide.html"]').nextElementSibling.pathname,'/developers.html');
+  }
+  chooseLanguage(doc);
+  await settled();
+  assert.equal(doc.documentElement.lang,preferred==='zh-CN'?'en':'zh-CN');
+  dev.window.close();
+}
+const handbook=JSON.parse(await readFile(path.join(root,'dist/assets/developer-guide.json'),'utf8'));
+const developer=await document('developers.html');
+const dw=developer.window;
+const devDoc=dw.document;
+const defaultFetch=dw.fetch;
+dw.fetch=async url=>url.startsWith('/assets/developer-guide.json?')?{ok:true,json:async()=>handbook}:defaultFetch(url);
+dw.history.replaceState(null,'','#slots');
+dw.eval(await readFile(path.join(root,'dist/assets/developers.js'),'utf8'));
+await settled();
+assert.equal(devDoc.querySelectorAll('#dev-results a').length,99);
+const input=devDoc.querySelector('#dev-query');
+input.value='resource.vm.list.bulk-actions';
+input.dispatchEvent(new dw.Event('input'));
+assert.equal(devDoc.querySelectorAll('#dev-results a').length,1);
+dw.history.replaceState(null,'',devDoc.querySelector('#dev-results a').hash);
+dw.dispatchEvent(new dw.Event('hashchange'));
+assert.equal(devDoc.querySelector('.dev-article h1').textContent,'VM · Bulk actions');
+assert.match(devDoc.querySelector('.dev-caption').textContent,/left of Shut down/u);
+assert.match(devDoc.querySelector('.dev-article').textContent,/Disable the action for unverifiable selection scope/u);
+assert.equal(devDoc.querySelector('[data-mode="example"]').getAttribute('aria-pressed'),'true');
+devDoc.querySelector('[data-mode="native"]').click();
+chooseLanguage(devDoc,'zh-CN');
+await settled();
+assert.equal(devDoc.querySelector('.dev-article h1').textContent,'虚拟机 · 批量操作');
+assert.equal(devDoc.querySelector('[data-mode="native"]').getAttribute('aria-pressed'),'true');
+devDoc.querySelector('#dev-reset').click();
+assert.equal(devDoc.querySelectorAll('#dev-results a').length,99);
+developer.window.close();
 const home = await document('index.html');
 const h = home.window.document;
 const visibleRows = () => [...h.querySelectorAll('.extension-row')].filter(row=>!row.hidden);

@@ -23,6 +23,12 @@
 
 Rivetin 是面向 CloudTower 的独立扩展平台，将主机终端、vCenter 纳管和快照保护集成到同一个工作区。本仓库保存官网和公开清单。官网默认使用英语，可在右上角的语言菜单中切换为简体中文、日语、法语、德语或俄语。平台及插件源码由私有主仓库管理。
 
+## 插件开发指南
+
+「文档」后的「开发者」打开 `/developers.html`。选择简体中文时显示中文，其余语言统一显示英文。可直接链接到 `/developers.html#api` 或 `/developers.html#slot-resource-vm-drawer-tabs`。中英文共用章节、表格、示例、挂载点详情和示意图。英文译文按原文维护在 `src/developer-en.json`，每个 `@` 按顺序对应一个行内标签、代码片段或原文中的 `@`。缺少译文或占位符数量不一致时构建失败。
+
+官网使用已核对的手册快照独立构建。更新时先审阅新版内容及脱敏示意图，在 `scripts/import-developer-guide.mjs` 中更新固定摘要，运行 `node scripts/import-developer-guide.mjs <guide.html>` 并同步 `src/developer-en.mjs`。导入时排除源码附件和离线阅读器。发布前检查构建、内容与交互。
+
 ## 内部预览
 
 **暂未开放下载。** 官网展示组件功能、版本与兼容性，不提供安装器、离线包或插件包。[使用指南](https://rivetin.dev/guide.html)中的安装步骤适用于已取得内部构建的团队。

@@ -41,8 +41,50 @@ for (const code of languages.slice(1)) {
   const hash=createHash('sha256').update(body).digest('hex').slice(0,12);
   languageFiles.set(name,'data-locale="'+code+'" data-translations="/'+name+'?v='+hash+'"');
 }
+const handbook=JSON.parse(await readFile(path.join(root,'assets/developer-guide.json'),'utf8'));
+const diagrams=new Set(handbook.slots.flatMap(slot=>Object.values(slot.modes)));
+assert.equal(handbook.slots.length,99);
+assert.equal(diagrams.size,174);
+assert.equal(Object.keys(handbook.pages).length,16);
+assert.deepEqual(Object.keys(handbook.pages).sort(),Object.keys(handbook.en.pages).sort());
+assert.equal(handbook.slots.filter(slot=>slot.access==='公开').length,98);
+// Preserve all headings, anchors, links, table cells and code examples across languages.
+function checkEquivalent(original,english,where) {
+  const structure=html=>html.replace(/ data-label="[^"]*"/gu,'').match(/<[^>]+>/gu);
+  assert.deepEqual(structure(english),structure(original),where+' translation structure');
+  const prose=english.replace(/<pre>[\s\S]*?<\/pre>|<[^>]+>/gu,'').replaceAll('a中文','').replaceAll('由 Rivetin 插件提供 · 插件名','');
+  assert.doesNotMatch(prose,/\p{Script=Han}/u,where+' untranslated text');
+  assert.doesNotMatch(english,/\/\/[^\n<]*\p{Script=Han}/u,where+' untranslated comment');
+}
+for (const [key,html] of Object.entries(handbook.pages)) checkEquivalent(html,handbook.en.pages[key],key);
+assert.equal(Object.keys(handbook.en.slots).length,handbook.slots.length);
+for (const slot of handbook.slots) {
+  const en=handbook.en.slots[slot.id];
+  assert.ok(en.label && en.group,slot.id);
+  assert.equal(en.fields.length,slot.fields.length);
+  for (const key of ['caption','exampleCaption']) assert.equal(Boolean(en[key]),Boolean(slot[key]),slot.id);
+  slot.fields.forEach(([,body],i)=>checkEquivalent(body,en.fields[i][1],slot.id));
+}
+const routes = new Set(['slots',...Object.keys(handbook.pages),...handbook.slots.map(slot=>slot.anchor)]);
+assert.equal(routes.size,116);
+for (const edition of [handbook,handbook.en]) {
+  for (const [name,content] of Object.entries(edition.pages)) {
+    assert.ok(edition.names[name],name+' requires a navigation title');
+    for (const [,link] of content.matchAll(/href="([^"]+)"/gu)) {
+      assert.ok(link.startsWith('#') && routes.has(link.slice(1).split('/')[0]),name+' broken route '+link);
+    }
+  }
+}
+assert.doesNotMatch(JSON.stringify(handbook), /#file-|file:\/\/|https:\/\/|<script|<iframe|<img|\b(?:10|192\.168)\.\d+\.\d+\.\d+|Bearer\s+\S+/iu);
+for (const id of diagrams) {
+  const bytes=await readFile(path.join(root,'assets','slots',id+'.webp'));
+  assert.equal(bytes.toString('ascii',8,12),'WEBP');
+  assert.equal(bytes.readUInt32LE(4)+8,bytes.length);
+  assert.equal(handbook.boxes[id].length,4);
+}
 const expectedFiles = [
-  '.nojekyll','404.html','guide.html','index.html','robots.txt','sitemap.xml',
+  'assets/developers.js','assets/developer-guide.json',...[...diagrams].map(id=>'assets/slots/'+id+'.webp'),
+  '.nojekyll','404.html','developers.html','guide.html','index.html','robots.txt','sitemap.xml',
   'assets/mark.svg','assets/site.js','assets/styles.css',...languageFiles.keys(),
   ...['dm-mono-400.woff2','dm-mono-500.woff2','dm-mono-OFL.txt','dm-sans-400.woff2',
       'dm-sans-OFL.txt','fonts.css','noto-sans-sc-characters.txt','noto-sans-sc-OFL.txt',
@@ -70,10 +112,12 @@ for (const [name, html] of documents) {
     assert.deepEqual(marks.map(m => m[1]), [symbol.replace('#18232E', 'currentColor')], name+' shares the badge geometry');
   }
   assert.ok(html.includes('<html lang="en"'),name+' defaults to English');
-  assert.deepEqual([...html.matchAll(/data-locale="([^"]+)"/gu)].map(match=>match[1]),languages);
+  assert.equal((html.match(/href="\/guide\.html"[^>]*>(?:Docs|Documentation)<\/a><a href="\/developers\.html"/gu)||[]).length,3, name+' developer links');
+  const available=name==='developers.html'?['en','zh-CN']:languages;
+  assert.deepEqual([...html.matchAll(/data-locale="([^"]+)"/gu)].map(match=>match[1]),available);
   assert.ok(html.includes('data-locale="en" aria-pressed="true"'));
-  assert.equal((html.match(/data-translations=/gu)??[]).length,languageFiles.size);
-  for (const attr of languageFiles.values()) assert.ok(html.includes(attr),name+' '+attr);
+  assert.equal((html.match(/data-translations=/gu)??[]).length,available.length-1);
+  for (const code of available.slice(1)) assert.ok(html.includes(languageFiles.get('assets/'+code+'.json')),name+' '+code);
   const withoutOptions=html.replace(/<button\b[^>]*data-locale="[^"]+"[^>]*>[\s\S]*?<\/button>/gu,'');
   assert.doesNotMatch(withoutOptions,/\p{Script=Han}/u,name+' English content');
   assert.doesNotMatch(html, /https:\/\/github\.com\/sephirothchang\/smartx-extensions/u, `${name}: stale repository URL`);
@@ -140,10 +184,10 @@ const guide = documents.get('guide.html');
 const releaseIdentity=catalogReleaseIdentity(catalogState);
 assert.equal(releaseIdentity.status,'registered');
 assert.equal(releaseIdentity.publicationId, catalogState.releaseMetadata.publicationId);
-assert.deepEqual([...documents.keys()].sort(),['404.html','guide.html','index.html',...pluginPages].sort());
+assert.deepEqual([...documents.keys()].sort(),['404.html','developers.html','guide.html','index.html',...pluginPages].sort());
 const sitemap=await readFile(path.join(root,'sitemap.xml'),'utf8');
 assert.deepEqual([...sitemap.matchAll(/<loc>https:\/\/rivetin\.dev\/([^<]*)<\/loc>/gu)].map(m=>m[1]).sort(),
-  ['', 'guide.html', ...pluginPages].sort());
+  ['', 'developers.html', 'guide.html', ...pluginPages].sort());
 for (const [page,html] of documents) {
   assert.ok(html.includes('type="button" class="language-link" data-language-switch'),page+': in-page language control');
   assert.ok(!/href="(?:\.\.\/)?zh\//u.test(html),page+': language switching must not navigate to a separate route');

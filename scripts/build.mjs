@@ -1,3 +1,4 @@
+import { englishEdition } from '../src/developer-en.mjs';
 import { mkdir, copyFile, writeFile, cp, unlink, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -12,12 +13,26 @@ const pages = localizedPages(englishPages);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const digest = content => createHash('sha256').update(content).digest('hex').slice(0,12);
 const languageFiles=Object.entries(dictionaries).map(([code,pack])=>({code,asset:`assets/${code}.json`,json:JSON.stringify(pack)}));
+const handbook=JSON.parse(await readFile(new URL('../src/developer-guide.json',import.meta.url),'utf8'));
+const figures=JSON.parse(await readFile(new URL('../src/developer-figures.json',import.meta.url),'utf8'));
+const reader=await readFile(new URL('../src/developer-reader.js',import.meta.url),'utf8');
+const data=JSON.stringify({...handbook,en:englishEdition(handbook),boxes:Object.fromEntries(Object.entries(figures).map(([id,item])=>[id,item.box]))});
+const developerScript=reader.replace('GUIDE_DATA_URL', '/assets/developer-guide.json?v='+digest(data));
 const assetVersions={
+  'assets/developers.js':digest(developerScript),
   'assets/mark.svg':digest(await readFile(path.join(root,'src','mark.svg'))),
   'assets/site.js':digest(await readFile(path.join(root,'src','site-v2.js'))),
   'assets/styles.css':digest(await readFile(path.join(root,'src','styles-v2.css'))),
 };
 await mkdir(path.join(root, 'dist', 'assets'), { recursive: true });
+const assets=path.join(root,'dist','assets');
+await writeFile(path.join(assets,'developers.js'), developerScript);
+await writeFile(path.join(assets,'developer-guide.json'), data);
+await mkdir(path.join(assets,'slots'),{recursive:true});
+for (const [id,{webp}] of Object.entries(figures)) {
+  if (!/^[a-z0-9.-]+$/u.test(id)) throw Error('Invalid guide figure name');
+  await writeFile(path.join(assets,'slots',id+'.webp'),Buffer.from(webp,'base64'));
+}
 for (const [name, html] of Object.entries(pages)) {
   await mkdir(path.dirname(path.join(root,'dist',name)),{recursive:true});
   let versioned=html;

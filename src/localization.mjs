@@ -1,3 +1,4 @@
+import { developerMessages } from './developers.mjs';
 import { readFileSync } from 'node:fs';
 import { extensionCopy } from './extension-copy.mjs';
 import { messages, richMessages } from './zh-CN.mjs';
@@ -92,8 +93,11 @@ for (const [code,pack] of Object.entries(dictionaries)) {
   }
 }
 
-function languageMenu() {
-  const options = Object.entries(namedLanguages).map(([code,name])=>`
+Object.assign(messages, developerMessages);
+
+function languageMenu(developer = false) {
+  const options = Object.entries(namedLanguages)
+    .filter(([code])=>!developer || code==='en' || code==='zh-CN').map(([code,name])=>`
     <button class="language-option" type="button" lang="${code}" data-locale="${code}" aria-pressed="${code==='en'}">
       <span>${name}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2.5 8 3.5 3.5 7.5-7.5"/></svg>
     </button>`).join('');
@@ -114,8 +118,8 @@ function languageMenu() {
 
 export function localizedPages(englishPages) {
   const result={};
-  const menu=languageMenu();
   for (const [page,html] of Object.entries(englishPages)) {
+    const menu=languageMenu(page==='developers.html');
     chineseHtml(html);
     result[page]=html.replace('<button class="mobile-toggle"',menu+'<button class="mobile-toggle"');
   }

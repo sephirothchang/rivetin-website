@@ -58,13 +58,13 @@ function collectTranslationEntries(root) {
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node=walker.currentNode,parent=node.parentElement;
-    if (!parent || parent.closest('pre,code,script,style,.language-picker,.copy-code,.result-count,.download-result') ||
+    if (!parent || parent.closest('pre,code,script,style,.language-picker,#dev-workspace,.copy-code,.result-count,.download-result') ||
         richElements.has(parent.closest('p'))) continue;
     const english=node.nodeValue,key=english.trim();
     if (key) texts.push({node,english,key});
   }
   const attributes=[root,...root.querySelectorAll('[aria-label]')]
-    .filter(element=>element.hasAttribute('aria-label') && !element.closest('.language-picker') && element!==mobileButton)
+    .filter(element=>element.hasAttribute('aria-label') && !element.closest('.language-picker,#dev-workspace') && element!==mobileButton)
     .map(element=>({element,english:element.getAttribute('aria-label')}));
   return {paragraphs,texts,attributes};
 }
@@ -174,6 +174,7 @@ function applyLanguage(code,pack) {
   roots.forEach(translateRoot);
   updatePageTitle();
   updateLocaleUI();
+  document.dispatchEvent(new Event('site-language'));
   const delta=anchor?.isConnected?anchor.getBoundingClientRect().top-anchorTop:0;
   if (delta) window.scrollTo({top:previousScroll+delta,behavior:'instant'});
 }
@@ -230,7 +231,7 @@ document.addEventListener('keydown',event=>{
   if(dropdownButton?.getAttribute('aria-expanded')==='true') { closeDropdown(); dropdownButton.focus(); }
   if(mobileButton?.getAttribute('aria-expanded')==='true') { closeMobile(); mobileButton.focus(); }
 });
-matchMedia('(min-width:740px)').addEventListener('change',event=>{
+matchMedia('(min-width:900px)').addEventListener('change',event=>{
   if(event.matches) closeMobile(); else closeDropdown();
 });
 
@@ -441,5 +442,5 @@ const reader=document.querySelector('.docs-layout');
 if (reader) setupReader(reader);
 try {
   const saved=sessionStorage.getItem('rivetin.site.language');
-  if (saved && saved!=='en') setLanguage(saved,false);
+  if (saved && saved!=='en' && choices.has(saved)) setLanguage(saved,false);
 } catch {}

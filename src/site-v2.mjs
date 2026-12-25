@@ -1,3 +1,4 @@
+import { developerGuide } from './developers.mjs';
 import { cloudDiagram } from './cloud-diagram.mjs';
 import { componentDiagram } from './component-diagrams.mjs';
 import { readFileSync } from 'node:fs';
@@ -43,9 +44,10 @@ function head(title, description, page = 'index.html') {
   return `<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="${description}"><meta name="robots" content="${robots}">${base}${canonical}<title>${title}</title><link rel="icon" href="/assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/styles.css"><script src="/assets/site.js" defer></script></head>`;
 }
 
-function header(onDocs = false) {
-  const anchor = onDocs ? '/index.html' : '';
-  return `<a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="header-inner container"><a class="brand-link" href="/index.html" aria-label="Rivetin home">${brand}</a><nav class="main-nav" aria-label="Main navigation"><a href="${anchor}#platform">Why Rivetin</a><a href="${anchor}#downloads">Components</a><div class="nav-dropdown"><button class="nav-trigger" aria-expanded="false" aria-controls="extensions-menu">Extensions ${icon('chevron')}</button><div class="nav-popover" id="extensions-menu" hidden><span class="popover-label">The extension library</span>${extensions.map(e=>`<a href="${anchor}#extension-${e.key}">${icon(e.icon)}<span>${e.name}</span></a>`).join('')}<a class="popover-all" href="${anchor}#extensions">Explore all extensions ${icon('arrow')}</a></div></div><a href="${anchor}#get-started">Getting started</a><a href="/guide.html" ${onDocs?'aria-current="page"':''}>Docs</a></nav><div class="header-actions"><a class="github-nav" href="${repository}" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">${icon('github')}</a><button class="mobile-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open navigation"><span></span><span></span></button></div><nav class="mobile-menu" id="mobile-menu" aria-label="Mobile navigation" hidden><a href="${anchor}#platform">Why Rivetin</a><a href="${anchor}#downloads">Components</a><a href="${anchor}#extensions">Extensions</a><a href="${anchor}#get-started">Getting started</a><a href="/guide.html">Documentation</a><a href="${repository}" target="_blank" rel="noopener noreferrer">GitHub ${icon('external')}</a></nav></div></header>`;
+function header(onDocs = false, developers = false) {
+  const devLink = `<a href="/developers.html"${developers?' aria-current="page"':''}>Developers</a>`;
+  const anchor = onDocs || developers ? '/index.html' : '';
+  return `<a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="header-inner container"><a class="brand-link" href="/index.html" aria-label="Rivetin home">${brand}</a><nav class="main-nav" aria-label="Main navigation"><a href="${anchor}#platform">Why Rivetin</a><a href="${anchor}#downloads">Components</a><div class="nav-dropdown"><button class="nav-trigger" aria-expanded="false" aria-controls="extensions-menu">Extensions ${icon('chevron')}</button><div class="nav-popover" id="extensions-menu" hidden><span class="popover-label">The extension library</span>${extensions.map(e=>`<a href="${anchor}#extension-${e.key}">${icon(e.icon)}<span>${e.name}</span></a>`).join('')}<a class="popover-all" href="${anchor}#extensions">Explore all extensions ${icon('arrow')}</a></div></div><a href="${anchor}#get-started">Getting started</a><a href="/guide.html" ${onDocs?'aria-current="page"':''}>Docs</a>${devLink}</nav><div class="header-actions"><a class="github-nav" href="${repository}" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">${icon('github')}</a><button class="mobile-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open navigation"><span></span><span></span></button></div><nav class="mobile-menu" id="mobile-menu" aria-label="Mobile navigation" hidden><a href="${anchor}#platform">Why Rivetin</a><a href="${anchor}#downloads">Components</a><a href="${anchor}#extensions">Extensions</a><a href="${anchor}#get-started">Getting started</a><a href="/guide.html">Documentation</a>${devLink}<a href="${repository}" target="_blank" rel="noopener noreferrer">GitHub ${icon('external')}</a></nav></div></header>`;
 }
 
 function drawing(type) {
@@ -182,7 +184,7 @@ function featureDialogs() {
 }
 
 function footer() {
-  return `<footer class="footer"><div class="container"><div class="footer-top"><div class="footer-brand"><a href="/index.html" aria-label="Rivetin home">${brand}</a><p>Small extensions.<br>A better CloudTower.</p></div><div class="footer-column"><h3>Project</h3><a href="/index.html#platform">Why Rivetin</a><a href="/index.html#downloads">Components</a><a href="/index.html#extensions">Extensions</a><a href="/index.html#get-started">Getting started</a><a href="/guide.html#development">Development status</a></div><div class="footer-column"><h3>Resources</h3><a href="/guide.html">Documentation</a><a href="/guide.html#compatibility">Compatibility</a><a href="${repository}" target="_blank" rel="noopener noreferrer">Website repository ${icon('external')}</a></div></div><div class="footer-bottom"><span>© 2026 Rivetin. MIT licensed.</span><p>Independent community project. Not affiliated with or endorsed by SmartX.</p><a href="https://rivetin.dev">rivetin.dev ${icon('external')}</a></div></div></footer>`;
+  return `<footer class="footer"><div class="container"><div class="footer-top"><div class="footer-brand"><a href="/index.html" aria-label="Rivetin home">${brand}</a><p>Small extensions.<br>A better CloudTower.</p></div><div class="footer-column"><h3>Project</h3><a href="/index.html#platform">Why Rivetin</a><a href="/index.html#downloads">Components</a><a href="/index.html#extensions">Extensions</a><a href="/index.html#get-started">Getting started</a><a href="/guide.html#development">Development status</a></div><div class="footer-column"><h3>Resources</h3><a href="/guide.html">Documentation</a><a href="/developers.html">Developers</a><a href="/guide.html#compatibility">Compatibility</a><a href="${repository}" target="_blank" rel="noopener noreferrer">Website repository ${icon('external')}</a></div></div><div class="footer-bottom"><span>© 2026 Rivetin. MIT licensed.</span><p>Independent community project. Not affiliated with or endorsed by SmartX.</p><a href="https://rivetin.dev">rivetin.dev ${icon('external')}</a></div></div></footer>`;
 }
 
 // Preview controls have no URL. Only the two catalog documents are linked.
@@ -302,7 +304,7 @@ function gettingStarted() {
       <li><span>01</span><div><h3>Check compatibility</h3><p>Match your CloudTower build to the verified support list.</p></div></li>
       <li><span>02</span><div><h3>Install the framework</h3><p>Use the portable CLI and keep recovery information close.</p></div></li>
       <li><span>03</span><div><h3>Make it your own</h3><p>Configure an extension, review its scope, then enable it.</p></div></li>
-      <li><span>04</span><div><h3>Create your own plugin</h3><p>Turn a routine task into a CloudTower extension with the Rivetin SDK.</p></div></li>
+      <li><span>04</span><div><h3>Create your own plugin</h3><p>Turn a routine task into a CloudTower extension with the Rivetin SDK.</p><a class="text-link" href="/developers.html">Plugin developer guide ${icon("arrow")}</a></div></li>
     </ol>
   </section>`;
 }
@@ -405,5 +407,6 @@ export const pages = {
   ...Object.fromEntries(extensions.map(pluginGuide)),
   'index.html':home(),
   'guide.html':guide(),
+  'developers.html':`${head('Plugin developer guide — Rivetin','Build CloudTower plugins with the Rivetin SDK.','developers.html')}<body>${header(false,true)}${developerGuide(icon)}${footer()}</body></html>`,
   '404.html':`${head('Page not found — Rivetin','The requested page could not be found.','404.html')}<body>${header(true)}<main id="main" class="not-found container"><span class="section-label">404 / Page not found</span><h1>This page<br>isn’t connected yet.</h1><p>Head back to Rivetin and pick up where you left off.</p><a class="button button-dark" href="/index.html">Back to Rivetin ${icon('arrow')}</a></main>${footer()}</body></html>`,
 };
