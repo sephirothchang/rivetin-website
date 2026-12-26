@@ -89,6 +89,7 @@ function topologyExample(icon) {
 
 export function pluginDocumentation({ extension, extensions, icon }) {
   const { version, compatibility } = extension.preview;
+  const development = {inspection:'cluster-health', health:'cluster-health', object:'object-storage'}[extension.key];
   return reader({extensions, icon, selected:extension.id, article:`
     <article class="docs-content plugin-content" data-page="/${pluginGuidePath(extension)}">
       <span class="section-label">Plugin guides</span>
@@ -111,7 +112,7 @@ export function pluginDocumentation({ extension, extensions, icon }) {
         ${extension.validation ? `<h2>Development status</h2><p>${escape(extension.validation)}</p>` : ''}
         ${extension.downloadNotice ? `<span class="download-notice">${escape(extension.downloadNotice)}</span>` : ''}
         <div class="hero-actions">
-          ${['inspection','object'].includes(extension.key) ? `<a class="text-link" href="/guide.html#${extension.key === 'inspection' ? 'cluster-health' : 'object-storage'}">Development status ${icon('arrow')}</a>` : ''}
+          ${development ? `<a class="text-link" href="/guide.html#${development}">Development status ${icon('arrow')}</a>` : ''}
           <a class="text-link" href="/guide.html#extension-workflow">Manage extensions ${icon('arrow')}</a>
           <a class="text-link" href="/#extension-${escape(extension.key)}">Back to plugin list ${icon('arrow')}</a>
         </div>

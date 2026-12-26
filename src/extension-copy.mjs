@@ -182,7 +182,8 @@ const original = [
 // Derive the active subset from the reviewed website input, never by directory order.
 const state = JSON.parse(readFileSync(new URL('./project-state.json',import.meta.url)));
 const reviewed = state.copyVersions ?? Object.fromEntries(original.map(item=>[item.id,item.reviewedVersion]));
-export const extensionCopy = [...original,...additions].filter(item=>Object.hasOwn(reviewed,item.id))
+export const extensionDefinitions = [...original,...additions];
+export const extensionCopy = extensionDefinitions.filter(item=>Object.hasOwn(reviewed,item.id))
   .map(item=>({...item,reviewedVersion:reviewed[item.id]}));
 export function attachProjectState(project) {
   if(project.extensions.length!==extensionCopy.length) throw Error('Review website copy for selected plugins');

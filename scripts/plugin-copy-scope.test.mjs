@@ -1,10 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extensionCopy, attachProjectState } from '../src/extension-copy.mjs';
+import { extensionCopy, extensionDefinitions, attachProjectState } from '../src/extension-copy.mjs';
+import { dictionaries } from '../src/localization.mjs';
+import { pluginGuidePath } from '../src/documentation.mjs';
 import { messages } from '../src/zh-CN.mjs';
 import { readFileSync } from 'node:fs';
 
 const byKey = Object.fromEntries(extensionCopy.map(item=>[item.key,item]));
+
+test('Cluster Health and Automated Inspection retain distinct guides and translated descriptions in both catalogs', () => {
+  const {inspection,health}=Object.fromEntries(extensionDefinitions.map(item=>[item.key,item]));
+  assert.equal(new Set(extensionDefinitions.map(item=>item.key)).size,extensionDefinitions.length);
+  assert.equal(pluginGuidePath(inspection),'docs/plugins/auto-inspection.html');
+  assert.equal(pluginGuidePath(health),'docs/plugins/skyline-health.html');
+  assert.equal(messages[health.name],'集群健康');
+  assert.match(inspection.detail,/service account.*before trying again/u);
+  assert.match(health.detail,/service account.*metrics.*score/u);
+  for(const item of [inspection,health]){
+    for(const language of ['zh-CN','ja','fr','de','ru']){
+      for(const text of [item.name,item.enhancement,item.description,...item.capabilities,...item.steps,item.detail]){
+        assert.ok(dictionaries[language].messages[text]?.trim(),language+' '+text);
+      }
+    }
+  }
+});
 
 test('active release lists only the reviewed extensions with Chinese copy', () => {
   const expected = JSON.parse(readFileSync(new URL('../public/catalog/v4/plugins.json',import.meta.url))).plugins.map(p=>p.id).sort();
@@ -41,7 +60,7 @@ test('capability notes cover dependencies, unverified hardware and real data ris
   assert.equal(byKey.topology.downloadNotice,'No public download');
   assert.match(byKey.topology.detail,/Management and storage networks.*system VMs.*read-only/u);
   assert.match(byKey.topology.validation,/4\.10\.0.*simulated CloudTower.*4\.9\.0.*pending/u);
-  assert.match(byKey.inspection.detail,/service account.*before trying again/u);
+  assert.ok(byKey.inspection || byKey.health,'Missing cluster inspection guide');
   assert.match(byKey.context.detail,/resource state and permissions/u);
   assert.match(byKey.dark.detail,/your browser/u);
   const guide=readFileSync(new URL('../src/documentation.mjs',import.meta.url),'utf8');
