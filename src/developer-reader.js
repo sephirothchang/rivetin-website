@@ -7,6 +7,48 @@
   const zh=()=>document.documentElement.lang==='zh-CN';
   const t=(en,cn)=>zh()?cn:en;
   const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+  const contents = /*GUIDE_INDEX*/null;
+  const offline = document.getElementById('guide-data');
+  const order = contents.groups.flat();
+  const number = i => String(i + 1).padStart(2, '0');
+  function drawContents() {
+    const {parts,names} = zh() ? contents.zh : contents.en;
+    const list = home.querySelector('.dev-groups');
+    list.innerHTML = contents.groups.map((keys,i) =>
+      '<section><h2><span>' + number(i) + '</span>' + esc(parts[i]) + '</h2>' +
+      keys.map(key => '<a href="#' + key + '">' + esc(names[key]) + '</a>').join('') +
+      '</section>').join('');
+  }
+  function chapterMenu(key, names) {
+    const parts = zh() ? contents.zh.parts : contents.en.parts;
+    return contents.groups.map((keys,i) =>
+      '<details class="dev-part"' + (keys.includes(key) ? ' open' : '') + '>' +
+      '<summary><span>' + number(i) + '</span>' + esc(parts[i]) + '</summary>' +
+      keys.map(id => menuItem(id,names[id],key)).join('') + '</details>').join('');
+  }
+  function addChapterLinks(article, key, edition) {
+    const i = order.indexOf(key);
+    const part = contents.groups.findIndex(group => group.includes(key));
+    const label = document.createElement('div');
+    label.className = 'dev-position';
+    label.textContent = number(part) + ' · ' + edition.parts[part] + '   /   ' + t('Chapter ', '第 ') + (i+1) + t(' of ', ' 章 / 共 ') + order.length + t('', ' 章');
+    article.prepend(label);
+    const links = document.createElement('nav');
+    links.className = 'dev-next';
+    links.setAttribute('aria-label',t('Chapter navigation','章节导航'));
+    for (const [id,dir] of [[order[i-1], t('Previous','上一章')],[order[i+1], t('Next','下一章')]]) {
+      if (!id) continue;
+      const link = document.createElement('a');
+      link.rel = id === order[i+1] ? 'next' : 'prev';
+      link.href = '#' + id;
+      const title = document.createElement('small');
+      title.textContent = dir;
+      link.append(title, edition.names[id]);
+      links.append(link);
+    }
+    article.append(links);
+  }
+
   const label=s=>t(s.english.label,s.label);
   const typeName=type=>type==='page'?t('Page','页面'):t('Action','动作');
   const modeNames={current:['Framework','框架现状'],native:['Native layout','原生布局'],example:['Slot illustration','挂载示意'],legacy:['Previous layout · rc.51','历史布局 · rc.51'],intro:['Setup page','部署介绍页']};
@@ -42,7 +84,7 @@
   }
   function sideMenu(key,slots) {
     const names=zh()?guide.names:guide.en.names;
-    const chapters=Object.entries(names).map(([id,name])=>menuItem(id,name,key)).join('');
+    const chapters=slots ? "" : chapterMenu(key,names);
     const hint=t('Search slots or fields','搜索挂载点或字段');
     return `<details class="dev-sidebar" ${window.innerWidth>760||key==='slots'?'open':''}>
       <summary>${t('Contents','目录')} · ${esc(slots?t('UI slots','挂载点'):names[key])}</summary>
@@ -67,7 +109,7 @@
     const id=currentSlot.modes[mode];
     workspace.dataset.activeMode=mode;
     const picture=workspace.querySelector('.dev-diagram img');
-    picture.src='/assets/slots/'+id+'.webp?v='+guide.version;
+    picture.src=offline ? guide.images[id] : '/assets/slots/'+id+'.webp?v='+guide.version;
     picture.alt=label(currentSlot)+' · '+t(...modeNames[mode]);
     workspace.querySelector('.dev-caption').textContent=caption(currentSlot,mode);
     workspace.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
@@ -132,7 +174,7 @@
       pre.before(bar);
     });
     const headings=[...article.querySelectorAll('h2')];
-    if(headings.length>1) {
+    if(headings.length) {
       const toc=document.createElement('aside');
       toc.className='dev-outline';
       toc.textContent=t('On this page','本页内容');
@@ -148,6 +190,10 @@
   }
   async function render() {
     const token=++revision;
+    if(home.lang !== document.documentElement.lang) {
+      home.lang = document.documentElement.lang;
+      drawContents();
+    }
     let hash;
     try{hash=decodeURIComponent(location.hash.slice(1));}catch{hash='';}
     if(hash==='main'&&!reader.hidden)return;
@@ -158,7 +204,7 @@
     if(!guide){
       workspace.textContent=t('Loading guide…','正在加载手册…');
       try {
-        loading??=fetch('GUIDE_DATA_URL',{mode:'same-origin',redirect:'error'}).then(r=>{
+        loading??=offline ? Promise.resolve(JSON.parse(offline.textContent)) : fetch('GUIDE_DATA_URL',{mode:'same-origin',redirect:'error'}).then(r=>{
           if(!r.ok)throw Error();
           return r.json();
         });
@@ -177,7 +223,18 @@
         return;
       }
     }
-    const [key,fragment]=hash.split('/');
+    if(Object.hasOwn(guide.redirects,hash)) {
+      hash=guide.redirects[hash];
+      history.replaceState(null,'','#'+hash);
+    }
+    if (offline && Object.hasOwn(guide.files,hash)) {
+      const file=hash;
+      hash='environment/'+file;
+      history.replaceState(null,'','#'+hash);
+    }
+    const cut=hash.indexOf('/');
+    const key=cut===-1?hash:hash.slice(0,cut);
+    const fragment=cut===-1?'':hash.slice(cut+1);
     const edition=zh()?guide:guide.en;
     currentSlot=key==='slots'?guide.slots[0]:guide.slots.find(s=>s.anchor===key);
     if(!currentSlot&&!Object.hasOwn(edition.pages,key)){home.hidden=false;reader.hidden=true;workspace.replaceChildren();return;}
@@ -188,7 +245,17 @@
     workspace.innerHTML=sideMenu(key,!!currentSlot)+`<article class="dev-article" tabindex="-1">${content}</article>`;
     if(currentSlot) {showSlot();if(keepMode)changeMode(keepMode);}
     const article=workspace.querySelector('article');
+    if(offline && key==='environment') {
+      for(const [id,source] of Object.entries(guide.files)) {
+        const details=document.createElement('details');
+        details.id=id;
+        details.open=fragment===id;
+        details.innerHTML='<summary>'+esc(guide.sources[id])+'</summary>'+code(source);
+        article.append(details);
+      }
+    }
     prepareArticle(article);
+    if(!currentSlot) addChapterLinks(article,key,edition);
     const rail=workspace.querySelector('.dev-sidebar');
     const scroller=workspace.querySelector('#dev-results')||rail;
     scroller.scrollTop=before;
@@ -198,7 +265,7 @@
     }
     article.focus({preventScroll:true});
     const anchor=fragment&&document.getElementById(fragment);
-    if(anchor&&article.contains(anchor))(anchor.tagName==='A'?anchor.nextElementSibling||anchor:anchor).scrollIntoView({behavior:'instant'});
+    if(anchor&&article.contains(anchor))(anchor.tagName==='A'?anchor.nextElementSibling||anchor.parentElement.nextElementSibling||anchor:anchor).scrollIntoView({behavior:'instant'});
     else window.scrollTo({top:0,behavior:'instant'});
   }
   window.matchMedia('(max-width:760px)').addEventListener('change',e=>{

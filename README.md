@@ -25,9 +25,11 @@ Rivetin is an independent extension platform for CloudTower. It brings host term
 
 ## Plugin developer guide
 
-The Developers link opens `/developers.html` after Docs. The guide uses Simplified Chinese when selected and English for all other site languages. Direct links such as `/developers.html#api` and `/developers.html#slot-resource-vm-drawer-tabs` preserve the reader location. Both languages use the same chapters, tables, examples, slot details and diagrams. English translations are keyed by source text in `src/developer-en.json`. Each `@` preserves an inline tag, code span or literal `@` in order. The build fails for missing translations or changed placeholder counts.
+The developer page serves English and Simplified Chinese. Other site languages display English without changing the site preference. Eight parts share 56 chapter IDs, 99 slots, examples and diagrams. Keep both chapter texts in `src/developer-guide.json` and `src/developer-en.json` aligned. The Chinese file defines chapter order, old section redirects and shared examples. The reader uses the same order on the overview, in the sidebar and for previous and next links.
 
-The site builds from the reviewed guide snapshot. To refresh it, review the new edition and anonymized figures, update the pinned digest in `scripts/import-developer-guide.mjs`, run `node scripts/import-developer-guide.mjs <guide.html>` and update `src/developer-en.mjs`. The importer excludes source attachments and the offline reader. Run the build, content checks and interaction tests before publication.
+After a production build and checks, run `node scripts/build-offline-guide.mjs <extracted-kit-root> <new-directory>`. Use the verified SDK 0.4.3-rc.1 root containing SHA256SUMS and Rivetin-SDK. Keep the output outside dist. The standalone HTML includes both languages, local fonts, all slot figures and the selected SDK sources. The website omits those sources.
+
+Run `node scripts/import-developer-guide.mjs <offline.html>` to compare the full edition against dist. Only for a reviewed replacement, append `--import <reviewed-sha256>` to import its data and figures. Rebuild, run `python scripts/guide-fonts.py`, then check content and interactions before release. Keep shared chapter IDs stable and map any moved sections in redirects.
 
 ## Sync a release
 

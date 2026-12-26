@@ -25,9 +25,11 @@ Rivetin 是面向 CloudTower 的独立扩展平台，将主机终端、vCenter �
 
 ## 插件开发指南
 
-「文档」后的「开发者」打开 `/developers.html`。选择简体中文时显示中文，其余语言统一显示英文。可直接链接到 `/developers.html#api` 或 `/developers.html#slot-resource-vm-drawer-tabs`。中英文共用章节、表格、示例、挂载点详情和示意图。英文译文按原文维护在 `src/developer-en.json`，每个 `@` 按顺序对应一个行内标签、代码片段或原文中的 `@`。缺少译文或占位符数量不一致时构建失败。
+官网手册支持简体中文和英文。其他站点语言回退到英文并保留原偏好。八篇共 56 章，另有 99 个挂载点。同步维护 `src/developer-guide.json` 与 `src/developer-en.json` 的中英文正文。中文文件定义章节顺序、旧链接映射及共享示例。首页、侧栏和前后章导航共用目录。
 
-官网使用已核对的手册快照独立构建。更新时先审阅新版内容及脱敏示意图，在 `scripts/import-developer-guide.mjs` 中更新固定摘要，运行 `node scripts/import-developer-guide.mjs <guide.html>` 并同步 `src/developer-en.mjs`。导入时排除源码附件和离线阅读器。发布前检查构建、内容与交互。
+完成正式构建和检查后，运行 `node scripts/build-offline-guide.mjs <开发包解压根目录> <新目录>`。使用已核验 SDK 0.4.3-rc.1 中同时包含 SHA256SUMS 和 Rivetin-SDK 的目录，输出放在 dist 之外。单文件 HTML 内含中英文、字体、全部示意图及选定的 SDK 源码附件。官网不附带这些源码。
+
+执行 `node scripts/import-developer-guide.mjs <离线手册.html>` 比对离线版与 dist。只有审阅完整替代版后才追加 `--import <已核定的SHA256>` 导入数据和示意图。重新构建，执行 `python scripts/guide-fonts.py`，完成内容及交互检查后再发布。保留旧章节 ID，移动小节时添加 redirects 映射。
 
 ## 从发行清单同步
 

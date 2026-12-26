@@ -25,3 +25,62 @@
 .developer .dev-codebar button { font-family: var(--guide-text); }
 .developer .dev-article pre { font-family: var(--mono); }
 .developer .dev-diagram span { display: grid; place-items: center; width: 22px; height: 22px; }
+
+/* Shared by the web and single-file readers. */
+.developer .dev-groups {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
+  border: 0;
+}
+.developer .dev-groups section {
+  padding: 20px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.dev-groups h2 { align-items: baseline; margin: 0 0 12px; line-height: 1.35; }
+.dev-groups a { line-height: 1.45; }
+.dev-groups h2 span, .dev-part summary span, .dev-position {
+  color: var(--green);
+  font: 500 13px/1.6 var(--guide-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .025em;
+}
+.dev-position { margin-bottom: 14px; }
+.dev-sidebar .dev-part summary {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 11px 4px;
+  background: none;
+  font-weight: 600;
+  cursor: pointer;
+  color: #223441;
+  line-height: 1.45;
+}
+.dev-part summary::-webkit-details-marker { display: none; }
+.dev-part summary::after {
+  content: "";
+  flex: 0 0 6px;
+  height: 6px;
+  margin: auto 6px auto auto;
+  border: solid var(--muted);
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+.dev-part[open] summary::after { transform: rotate(225deg); }
+.dev-sidebar .dev-part a:not(.dev-switch a) { padding: 7px 9px 7px 28px; }
+.dev-part { border-bottom: 1px solid var(--line); }
+.dev-part[open] { padding-bottom: 8px; }
+.dev-part summary:focus-visible { outline-offset: -2px; }
+.dev-next { display: flex; gap: 16px; margin-top: 48px; border-top: 1px solid var(--line); padding-top: 18px; }
+.dev-next a { flex: 1; font-size: 15px; line-height: 1.5; }
+.dev-next a[rel=next] { text-align: right; }
+.dev-next small { display: block; color: var(--muted); margin-bottom: 5px; }
+@media (max-width: 1080px) {
+  .developer .dev-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .developer .dev-groups { grid-template-columns: 1fr; gap: 6px; }
+  .dev-part a { font-size: 15px; }
+}

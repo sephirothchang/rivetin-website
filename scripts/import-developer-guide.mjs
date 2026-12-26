@@ -1,41 +1,50 @@
-// Import a reviewed, pinned edition without executing the offline reader.
+// Round-trip an offline edition without executing HTML. The default compares
+// the complete handbook to dist. Import requires the reviewed file digest.
+import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import assert from 'node:assert/strict';
-
-const source = await readFile(process.argv[2]);
-assert.equal(createHash('sha256').update(source).digest('hex'),
-  '37a96f244c1c6c40c2eb22d08af43db4e98aecb0abee07d8ac0bb2c85b4b4f3c',
-  'Review the new chapters, examples and anonymized diagrams before updating the pinned edition.');
-const text = source.toString('utf8');
-const start = text.indexOf('const book=') + 'const book='.length;
-const book = JSON.parse(text.slice(start, text.indexOf(';\n', start)));
-const { chapters } = book;
-assert.equal(new Set(chapters).size, 21);
-assert.equal(chapters.length, 21);
-for (const key of chapters) {
-  assert.match(key, /^(?!file-|slot-)[a-z][a-z-]+$/u);
-  assert.ok(book.names[key] && book.pages[key]);
+const [file, option, digest] = process.argv.slice(2);
+const raw = await readFile(file);
+if (option) {
+  assert.equal(option,'--import');
+  assert.equal(createHash('sha256').update(raw).digest('hex'),digest,'Review the offline edition and its digest first');
 }
-const { version, slots } = book;
-const pages = {}, names = {}, figures = {};
-for (const key of chapters) {
-  names[key] = book.names[key];
-  // Keep references to SDK files as labels. Source attachments stay offline.
-  pages[key] = book.pages[key].replace(/<a href="#file-[^"]+">([\s\S]*?)<\/a>/gu, '$1');
+const startTag = Buffer.from('<script type="application/json" id="guide-data">');
+const offset = raw.indexOf(startTag);
+const start = offset + startTag.length;
+const end = raw.indexOf('</script>',start);
+assert.ok(offset !== -1 && end > start,'Expected the bilingual offline reader');
+const {images,files,boxes,en,...book} = JSON.parse(raw.toString('utf8',start,end));
+const order = book.groups.flat();
+assert.equal(book.groups.length,8);
+assert.equal(new Set(order).size,56);
+assert.equal(book.slots.length,99);
+for (const edition of [book,en]) {
+  assert.deepEqual(Object.keys(edition.pages),order);
+  assert.deepEqual(Object.keys(edition.names),order);
 }
-// The offline guide already labels current and historical slot layouts.
-for (const slot of slots) {
+assert.deepEqual(Object.keys(files),Object.keys(book.sources));
+const figures = {};
+for (const slot of book.slots) {
   for (const id of Object.values(slot.modes)) {
-    assert.match(id, /^[a-z0-9.-]+$/u);
-    const image = book.images[id];
-    assert.match(image, /^data:image\/webp;base64,UklGR[A-Za-z0-9+/=]+$/u);
-    figures[id] = { box: book.boxes[id], webp: image.split(',')[1] };
+    assert.match(id,/^[a-z0-9.-]+$/u);
+    assert.match(images[id],/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/u);
+    figures[id] = {box:boxes[id],webp:images[id].split(',')[1]};
   }
 }
-const content = JSON.stringify({ version, names, pages, slots }, null, 2);
-assert.doesNotMatch(content, /file:\/\/|#file-|https:\/\/|<script|<iframe|<img|[a-z]:\\\\|(?:10|192\.168)\.\d+\.\d+\.\d+|Bearer\s+\S+/iu);
-assert.equal(slots.length, 99);
-assert.equal(Object.keys(figures).length, 174);
-await writeFile(new URL('../src/developer-guide.json',import.meta.url),content+'\n');
-await writeFile(new URL('../src/developer-figures.json',import.meta.url),JSON.stringify(figures,null,2)+'\n');
+assert.equal(Object.keys(figures).length,174);
+const publicData = {...book,en,boxes};
+assert.doesNotMatch(JSON.stringify(publicData),/#file-|file:\/\/|https:\/\/|<script|<iframe|<img|\b(?:10|192\.168)\.\d+\.\d+\.\d+|Bearer\s+\S+/iu);
+if (option) {
+  for (const [name,value] of [['guide',book],['en',en],['figures',figures]]) {
+    await writeFile(new URL('../src/developer-'+name+'.json',import.meta.url),JSON.stringify(value,null,2)+'\n');
+  }
+} else {
+  const fromDist = path => readFile(new URL('../dist/assets/'+path,import.meta.url));
+  assert.deepEqual(publicData,JSON.parse(await fromDist('developer-guide.json')));
+  for(const [id,{webp}] of Object.entries(figures)) {
+    assert.ok((await fromDist('slots/'+id+'.webp')).equals(Buffer.from(webp,'base64')),id);
+  }
+  assert.ok(raw.includes(await fromDist('developers.js')),'Reader script differs');
+  console.log('Matched both languages, navigation, examples, slot fields, diagrams and reader script.');
+}

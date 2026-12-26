@@ -107,6 +107,25 @@ assert.equal(devDoc.querySelector('.dev-article h1').textContent,'虚拟机 · �
 assert.equal(devDoc.querySelector('[data-mode="native"]').getAttribute('aria-pressed'),'true');
 devDoc.querySelector('#dev-reset').click();
 assert.equal(devDoc.querySelectorAll('#dev-results a').length,99);
+function openChapter(hash) {
+  dw.history.replaceState(null,'',hash);
+  dw.dispatchEvent(new dw.Event('hashchange'));
+}
+openChapter('#start');
+assert.equal(devDoc.querySelectorAll('#dev-home .dev-groups section').length,8);
+assert.equal(devDoc.querySelectorAll('.dev-part a').length,56);
+assert.equal(devDoc.querySelector('.dev-part[open] a[aria-current]').hash,'#start');
+assert.equal(devDoc.querySelector('.dev-next [rel="next"]').hash,'#architecture');
+assert.equal(devDoc.querySelector('.dev-next [rel="prev"]'),null);
+openChapter('#delivery/kit');
+assert.equal(dw.location.hash,'#environment/kit');
+assert.equal(devDoc.querySelector('.dev-next [rel="prev"]').hash,'#resources');
+openChapter('#catalog/examples');
+assert.equal(dw.location.hash,'#multi/examples');
+chooseLanguage(devDoc,'en');
+await settled();
+assert.equal(devDoc.querySelector('.dev-article h1').textContent,handbook.en.names.multi);
+assert.equal(dw.location.hash,'#multi/examples');
 developer.window.close();
 const home = await document('index.html');
 const h = home.window.document;

@@ -1,11 +1,6 @@
 import { readFileSync } from 'node:fs';
 
 const {version,slots} = JSON.parse(readFileSync(new URL('./developer-guide.json',import.meta.url)));
-const groups = [
-  ['cube','Your first plugin', [['start','Plugin setup'],['architecture','Plugin architecture'],['delivery','Independent build'],['pack','Build and verify'],['acceptance','Testing and handoff']]],
-  ['menu','User interface', [['slots','UI slots'],['native-ui','Native UI workshop'],['vm-example','VM tab example'],['api','Frontend SDK'],['slots-example','Multiple plugins']]],
-  ['servers','Backend services', [['services','Service workshop'],['backend','Rust runtime'],['tasks-example','Background tasks'],['tower','Tower client'],['protocols','API reference']]],
-];
 
 // This edition is bilingual. Other site locales use the English entry.
 export const developerMessages = {
@@ -50,7 +45,6 @@ const drawing = `<svg viewBox="0 0 490 300" fill="none" aria-hidden="true" class
 </svg>`;
 
 export function developerGuide(icon) {
-  const jump = ([key,label]) => `<a href="#${key}" id="${key}"><span>${label}</span>${icon('arrow')}</a>`;
   return `<main id="main" class="container developer">
     <div id="dev-home">
       <section class="dev-intro">
@@ -59,15 +53,13 @@ export function developerGuide(icon) {
           <h1>Plugin developer guide</h1>
           <p>Add a page or action to CloudTower, then build and test your plugin with the Rivetin SDK.</p>
           <div class="dev-actions">
-            <a class="button button-dark" href="#start">Read the guide ${icon('arrow')}</a>
-            <a class="text-link" href="#slots">Browse UI slots <code>(${slots.length})</code> ${icon('arrow')}</a>
+            <a class="button button-dark" id="start" href="#start">Read the guide ${icon('arrow')}</a>
+            <a class="text-link" id="slots" href="#slots">Browse UI slots <code>(${slots.length})</code> ${icon('arrow')}</a>
           </div>
         </div>
         ${drawing}
       </section>
-      <div class="dev-groups">${groups.map(([symbol,title,items])=>`<section>
-        <h2>${icon(symbol)}${title}</h2>${items.map(jump).join('')}
-      </section>`).join('')}</div>
+      <div class="dev-groups"></div>
     </div>
     <div id="dev-reader" hidden>
       <a class="dev-back text-link" href="/developers.html">${icon('arrow')} Guide overview</a>

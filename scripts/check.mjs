@@ -49,7 +49,7 @@ const handbook=JSON.parse(await readFile(path.join(root,'assets/developer-guide.
 const diagrams=new Set(handbook.slots.flatMap(slot=>Object.values(slot.modes)));
 assert.equal(handbook.slots.length,99);
 assert.equal(diagrams.size,174);
-assert.equal(Object.keys(handbook.pages).length,21);
+assert.equal(Object.keys(handbook.pages).length,56);
 assert.deepEqual(Object.keys(handbook.pages).sort(),Object.keys(handbook.en.pages).sort());
 assert.equal(handbook.slots.filter(slot=>slot.access==='公开').length,98);
 // Preserve all headings, anchors, links, table cells and code examples across languages.
@@ -78,6 +78,12 @@ for (const slot of handbook.slots) {
   slot.fields.forEach(([,body],i)=>checkEquivalent(body,en.fields[i][1],slot.id));
 }
 const routes = new Set(['slots',...Object.keys(handbook.pages),...handbook.slots.map(slot=>slot.anchor)]);
+assert.deepEqual(handbook.groups.flat(),Object.keys(handbook.pages));
+for(const ref of Object.values(handbook.redirects)) {
+  const [key,...rest]=ref.split('/');
+  assert.ok(handbook.pages[key],ref);
+  if(rest.length) assert.ok(handbook.pages[key].includes('id="'+rest.join('/')+'"'),ref);
+}
 assert.equal(routes.size,1+handbook.slots.length+Object.keys(handbook.pages).length);
 for (const key of ['architecture','delivery','native-ui','services','acceptance']) {
   assert.ok(handbook.pages[key],key+' requires a workshop chapter');
@@ -86,9 +92,13 @@ assert.deepEqual(Object.keys(handbook.names),Object.keys(handbook.en.names));
 assert.deepEqual(Object.keys(handbook.names),Object.keys(handbook.pages));
 for (const edition of [handbook,handbook.en]) {
   for (const [name,content] of Object.entries(edition.pages)) {
+    const ids = [...content.matchAll(/ id="([^"]+)"/gu)].map(m=>m[1]);
+    assert.equal(ids.length,new Set(ids).size,name+' duplicate section');
+    assert.equal((content.match(/<h1 /gu)||[]).length,1,name+' heading');
     assert.ok(edition.names[name],name+' requires a navigation title');
     for (const [,link] of content.matchAll(/href="([^"]+)"/gu)) {
-      const [target,anchor]=decodeURIComponent(link.slice(1)).split('/');
+      const [target,...pathParts]=decodeURIComponent(link.slice(1)).split('/');
+      const anchor=pathParts.join('/');
       assert.ok(link.startsWith('#') && routes.has(target),name+' broken route '+link);
       if (anchor) assert.ok(edition.pages[target]?.includes('id="'+anchor+'"'),name+' broken heading '+link);
     }

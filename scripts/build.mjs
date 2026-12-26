@@ -16,8 +16,13 @@ const languageFiles=Object.entries(dictionaries).map(([code,pack])=>({code,asset
 const handbook=JSON.parse(await readFile(new URL('../src/developer-guide.json',import.meta.url),'utf8'));
 const figures=JSON.parse(await readFile(new URL('../src/developer-figures.json',import.meta.url),'utf8'));
 const reader=await readFile(new URL('../src/developer-reader.js',import.meta.url),'utf8');
-const data=JSON.stringify({...handbook,en:englishEdition(handbook),boxes:Object.fromEntries(Object.entries(figures).map(([id,item])=>[id,item.box]))});
-const developerScript=reader.replace('GUIDE_DATA_URL', '/assets/developer-guide.json?v='+digest(data));
+const en = englishEdition(handbook);
+const data=JSON.stringify({...handbook,en,boxes:Object.fromEntries(Object.entries(figures).map(([id,item])=>[id,item.box]))});
+const index = JSON.stringify({
+  groups:handbook.groups, zh:{parts:handbook.parts,names:handbook.names},
+  en:{parts:en.parts,names:en.names},
+});
+const developerScript=reader.replace('/*GUIDE_INDEX*/null',()=>index).replace('GUIDE_DATA_URL', '/assets/developer-guide.json?v='+digest(data));
 let guideFonts = await readFile(path.join(root,'src/fonts/guide.css'),'utf8');
 for (const file of ['noto-sans-sc-guide.woff2','noto-sans-sc-variable.woff2']) {
   const version = digest(await readFile(path.join(root,'src/fonts',file)));
