@@ -211,11 +211,6 @@ export function documentation({ project, extensions, icon }) {
           <p>The live score is hidden when key metrics are missing. Each completed inspection has its own results, so check the report time before comparing scores.</p>
           <p>Cluster Health has its own data volume. Before switching from Automated Inspection, back up the old schedule and history. Keep both schedulers stopped during migration and verify the next run before enabling the new one.</p>
         </div>
-        <div class="docs-rule" id="connection-recovery">
-          <strong>Reconnecting after an interruption</strong>
-          <p>vCenter Manager may show the last inventory it received while it checks the connection again. Wait for the inventory to refresh before making changes. If the connection was removed or changed, choose an available connection from the current list.</p>
-          <p>If a VM edit disappears from the task list, check the original task and the VM settings in CloudTower before submitting another change. An empty list does not confirm that the edit succeeded or failed.</p>
-        </div>
         <div class="docs-rule" id="object-storage">
           <strong>Object Storage</strong>
           <p>Open Object Storage → Manage to configure bucket replication, assign policies to groups or work with S3 Tables inside the plugin. This requires ROOT or ADMIN, permission to operate the plugin and access to the service.</p>
