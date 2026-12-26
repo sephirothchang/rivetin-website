@@ -1,11 +1,27 @@
 import translations from './developer-en.json' with { type: 'json' };
 
 const names = {
-  start:'Plugin setup', project:'Repository and PRs', agent:'AI development template',
-  api:'SDK reference', catalog:'UI slot rules', verify:'Allowlists and admission',
-  'vm-example':'VM tab example', 'tasks-example':'Backend task example', 'slots-example':'Shared slot testing',
-  backend:'Shared Rust library', tower:'Tower client', protocols:'Service protocols',
-  'vm-update':'Online managed VM updates', pack:'Rust packager', compat:'npm packaging', migration:'Migration and verification',
+  "start": "Plugin setup",
+  "architecture": "Design a plugin around a user task",
+  "delivery": "Build and deliver independently",
+  "native-ui": "Native UI workshop",
+  "services": "From saved settings to a verified result",
+  "acceptance": "Compatibility, testing and handoff",
+  "api": "SDK reference",
+  "catalog": "UI slot rules",
+  "verify": "Allowlists and admission",
+  "vm-example": "VM tab example",
+  "tasks-example": "Backend task example",
+  "slots-example": "Shared slot testing",
+  "backend": "Shared Rust library",
+  "tower": "Tower client",
+  "protocols": "Service protocols",
+  "vm-update": "Online managed VM updates",
+  "pack": "Rust packager",
+  "compat": "npm packaging",
+  "migration": "Migration and verification",
+  "project": "Repository and PRs",
+  "agent": "AI development template"
 };
 const labels = {
   全局:'Global',全局顶栏操作:'Global top bar actions',应用菜单:'Application menu',容器:'Containers',

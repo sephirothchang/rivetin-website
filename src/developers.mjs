@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 
 const {version,slots} = JSON.parse(readFileSync(new URL('./developer-guide.json',import.meta.url)));
 const groups = [
-  ['cube','Your first plugin', [['start','Plugin setup'],['vm-example','VM tab example'],['pack','Build and verify']]],
-  ['menu','User interface', [['slots','UI slots'],['api','Frontend SDK'],['slots-example','Multiple plugins']]],
-  ['servers','Backend services', [['backend','Rust runtime'],['tasks-example','Background tasks'],['protocols','API reference']]],
+  ['cube','Your first plugin', [['start','Plugin setup'],['architecture','Plugin architecture'],['delivery','Independent build'],['pack','Build and verify'],['acceptance','Testing and handoff']]],
+  ['menu','User interface', [['slots','UI slots'],['native-ui','Native UI workshop'],['vm-example','VM tab example'],['api','Frontend SDK'],['slots-example','Multiple plugins']]],
+  ['servers','Backend services', [['services','Service workshop'],['backend','Rust runtime'],['tasks-example','Background tasks'],['tower','Tower client'],['protocols','API reference']]],
 ];
 
 // This edition is bilingual. Other site locales use the English entry.
@@ -16,6 +16,8 @@ export const developerMessages = {
   'VM tab example':'虚拟机页面示例','Build and verify':'构建与验证','User interface':'前端开发',
   'UI slots':'UI 入口目录','Frontend SDK':'前端 SDK','Multiple plugins':'多插件示例',
   'Backend services':'后台服务','Rust runtime':'Rust 运行时','Background tasks':'后台任务','API reference':'API 参考',
+  'Plugin architecture':'插件架构与设计','Independent build':'独立构建','Testing and handoff':'测试与交接',
+  'Native UI workshop':'原生 UI 示例','Service workshop':'后台接入示例','Tower client':'Tower 客户端',
   'Guide overview':'指南首页',
 };
 

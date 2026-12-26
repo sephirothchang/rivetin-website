@@ -49,7 +49,7 @@ const handbook=JSON.parse(await readFile(path.join(root,'assets/developer-guide.
 const diagrams=new Set(handbook.slots.flatMap(slot=>Object.values(slot.modes)));
 assert.equal(handbook.slots.length,99);
 assert.equal(diagrams.size,174);
-assert.equal(Object.keys(handbook.pages).length,16);
+assert.equal(Object.keys(handbook.pages).length,21);
 assert.deepEqual(Object.keys(handbook.pages).sort(),Object.keys(handbook.en.pages).sort());
 assert.equal(handbook.slots.filter(slot=>slot.access==='公开').length,98);
 // Preserve all headings, anchors, links, table cells and code examples across languages.
@@ -63,6 +63,14 @@ function checkEquivalent(original,english,where) {
 for (const [key,html] of Object.entries(handbook.pages)) checkEquivalent(html,handbook.en.pages[key],key);
 assert.equal(Object.keys(handbook.en.slots).length,handbook.slots.length);
 for (const slot of handbook.slots) {
+  const samples=Object.values(slot.samples||{});
+  assert.equal(samples.length>0,slot.access==='公开',slot.id);
+  for (const {manifest,code} of samples) {
+    const {ui,compatibility}=JSON.parse(manifest);
+    assert.ok(ui.slots.includes(slot.id),slot.id);
+    assert.equal(compatibility.frameworkMinVersion,'0.4.3-rc.1',slot.id);
+    assert.match(code,/export function createEntries\(/u);
+  }
   const en=handbook.en.slots[slot.id];
   assert.ok(en.label && en.group,slot.id);
   assert.equal(en.fields.length,slot.fields.length);
@@ -70,12 +78,19 @@ for (const slot of handbook.slots) {
   slot.fields.forEach(([,body],i)=>checkEquivalent(body,en.fields[i][1],slot.id));
 }
 const routes = new Set(['slots',...Object.keys(handbook.pages),...handbook.slots.map(slot=>slot.anchor)]);
-assert.equal(routes.size,116);
+assert.equal(routes.size,1+handbook.slots.length+Object.keys(handbook.pages).length);
+for (const key of ['architecture','delivery','native-ui','services','acceptance']) {
+  assert.ok(handbook.pages[key],key+' requires a workshop chapter');
+}
+assert.deepEqual(Object.keys(handbook.names),Object.keys(handbook.en.names));
+assert.deepEqual(Object.keys(handbook.names),Object.keys(handbook.pages));
 for (const edition of [handbook,handbook.en]) {
   for (const [name,content] of Object.entries(edition.pages)) {
     assert.ok(edition.names[name],name+' requires a navigation title');
     for (const [,link] of content.matchAll(/href="([^"]+)"/gu)) {
-      assert.ok(link.startsWith('#') && routes.has(link.slice(1).split('/')[0]),name+' broken route '+link);
+      const [target,anchor]=decodeURIComponent(link.slice(1)).split('/');
+      assert.ok(link.startsWith('#') && routes.has(target),name+' broken route '+link);
+      if (anchor) assert.ok(edition.pages[target]?.includes('id="'+anchor+'"'),name+' broken heading '+link);
     }
   }
 }
