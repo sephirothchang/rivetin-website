@@ -208,13 +208,13 @@ export function documentation({ project, extensions, icon }) {
         <div class="docs-rule" id="cluster-health">
           <strong>Cluster Health</strong>
           <p>In a cluster, open All → Plugin extensions → Cluster Health. Star the entry to pin it as a tab. Compare live risks with past inspections and check when the next inspection will run.</p>
-          <p>The live score is hidden when key metrics are missing. Each completed inspection has its own results, so check the report time before comparing scores.</p>
+          <p>In development build 0.1.0-alpha.3, select a dimension to see live metrics, active alert counts and inspection checks below Findings and recommendations. The live score is hidden when key metrics are missing. Check report times when comparing inspections.</p>
           <p>Cluster Health has its own data volume. Before switching from Automated Inspection, back up the old schedule and history. Keep both schedulers stopped during migration and verify the next run before enabling the new one.</p>
         </div>
         <div class="docs-rule" id="object-storage">
           <strong>Object Storage</strong>
           <p>Open Object Storage → Manage to configure bucket replication, assign policies to groups or work with S3 Tables inside the plugin. This requires ROOT or ADMIN, permission to operate the plugin and access to the service.</p>
-          <p>Plugin 0.1.0-alpha.47 uses management extension r8. Updating the extension alone preserves the existing RustFS configuration. Nodes without an IAM master key cannot register a new MFA device.</p>
+          <p>Plugin 0.1.0-alpha.48 uses management extension r8. Updating the extension alone preserves the existing RustFS configuration. Nodes without an IAM master key cannot register a new MFA device.</p>
           <p>If event notifications are off, enable them in System settings before configuring a target.</p>
           <p>Select a managed service and a node to compare resource use with deployment and transfer activity. The timeline covers operations the plugin observes. Direct traffic from external S3 clients is outside its scope.</p>
         </div>
