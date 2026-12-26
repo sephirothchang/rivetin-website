@@ -208,7 +208,8 @@ export function documentation({ project, extensions, icon }) {
         <div class="docs-rule" id="cluster-health">
           <strong>Cluster Health</strong>
           <p>In a cluster, open All → Plugin extensions → Cluster Health. Star the entry to pin it as a tab. Compare live risks with past inspections and check when the next inspection will run.</p>
-          <p>In development build 0.1.0-alpha.4, select a dimension to see its metrics, trends and checks. Inspection pass rates use the checks performed. To schedule inspections for one or more clusters, open Cluster Health settings in the plugin center.</p>
+          <p>In development build 0.1.0-alpha.6, select a dimension to review metrics, trends and checks. Major faults can cap the health score. The pass rate uses only the checks performed. Schedule inspections in Cluster Health settings in the plugin center.</p>
+          <p>Optional hardware readings require explicit approval of commands and hosts in SSH Channel 0.3.2-alpha.4 or later. They do not affect the score.</p>
           <p>Cluster Health has its own data volume. Before switching from Automated Inspection, back up the old schedule and history. Keep both schedulers stopped during migration and verify the next run before enabling the new one.</p>
         </div>
         <div class="docs-rule" id="object-storage">
@@ -217,6 +218,10 @@ export function documentation({ project, extensions, icon }) {
           <p>In plugin 0.1.0-alpha.52, use the grouped sidebar or the top menu on narrow screens. On the Running status page, Refresh also updates the VM status. Updating the r8 management extension alone preserves your RustFS configuration.</p>
           <p>If event notifications are off, enable them in System settings before configuring a target.</p>
           <p>Select a managed service and a node to compare resource use with deployment and transfer activity. The timeline covers operations the plugin observes. Direct traffic from external S3 clients is outside its scope.</p>
+        </div>
+        <div class="docs-rule" id="rivia-settings">
+          <strong>Rivia Assistant</strong>
+          <p>In development build 0.6.0-alpha.31, open Rivia’s settings and go to General → Appearance and guidance. Choose one of three character styles and save. Rivia follows your system’s reduced motion setting.</p>
         </div>
         <h3>Extensions</h3>
         <p>The v4 preview lists <code data-catalog-v4-count>${extensions.length}</code> plugins.</p>
