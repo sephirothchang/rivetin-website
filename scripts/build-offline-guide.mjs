@@ -23,7 +23,7 @@ for (const id of Object.keys(data.boxes)) {
 const sums = new Set((await readFile(join(sdkRoot,'SHA256SUMS'),'utf8')).split(/\r?\n/u));
 const files = {};
 const sdkVersion = JSON.parse(await readFile(join(sdkRoot,'Rivetin-SDK/frontend/package.json'),'utf8')).version;
-assert.equal(sdkVersion,'0.4.3-rc.1','Use the SDK shipped with the tutorial baseline');
+assert.equal(sdkVersion,'0.4.4-alpha.15','Use the SDK matching the slot catalog and source attachments.');
 for (const [id,path] of Object.entries(data.sources)) {
   assert.match(path,/^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\/[a-z0-9_.-]+$/iu);
   assert.ok(!path.includes('..'));

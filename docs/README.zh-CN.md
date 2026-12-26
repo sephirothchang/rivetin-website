@@ -27,7 +27,7 @@ Rivetin 是面向 CloudTower 的独立扩展平台，将主机终端、vCenter �
 
 官网手册支持简体中文和英文。其他站点语言回退到英文并保留原偏好。八篇共 56 章，另有 99 个挂载点。同步维护 `src/developer-guide.json` 与 `src/developer-en.json` 的中英文正文。中文文件定义章节顺序、旧链接映射及共享示例。首页、侧栏和前后章导航共用目录。
 
-完成正式构建和检查后，运行 `node scripts/build-offline-guide.mjs <开发包解压根目录> <新目录>`。使用已核验 SDK 0.4.3-rc.1 中同时包含 SHA256SUMS 和 Rivetin-SDK 的目录，输出放在 dist 之外。单文件 HTML 内含中英文、字体、全部示意图及选定的 SDK 源码附件。官网不附带这些源码。
+完成正式构建和检查后，运行 `node scripts/build-offline-guide.mjs <开发包解压根目录> <新目录>`。使用已核验 SDK 0.4.4-alpha.15 中同时包含 SHA256SUMS 和 Rivetin-SDK 的目录，输出放在 dist 之外。单文件 HTML 内含中英文、字体、全部示意图及选定的 SDK 源码附件。官网不附带这些源码。
 
 执行 `node scripts/import-developer-guide.mjs <离线手册.html>` 比对离线版与 dist。只有审阅完整替代版后才追加 `--import <已核定的SHA256>` 导入数据和示意图。重新构建，执行 `python scripts/guide-fonts.py`，完成内容及交互检查后再发布。保留旧章节 ID，移动小节时添加 redirects 映射。
 

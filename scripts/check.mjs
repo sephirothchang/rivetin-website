@@ -52,6 +52,12 @@ assert.equal(diagrams.size,174);
 assert.equal(Object.keys(handbook.pages).length,56);
 assert.deepEqual(Object.keys(handbook.pages).sort(),Object.keys(handbook.en.pages).sort());
 assert.equal(handbook.slots.filter(slot=>slot.access==='公开').length,98);
+const cluster = handbook.slots.find(slot=>slot.id==='resource.cluster.menu.extensions');
+assert.equal(cluster.frameworkMinVersion,'0.4.4-alpha.14');
+assert.equal(cluster.constant,'Slots.resource.cluster.menu.extensions');
+assert.ok(cluster.samples.page.code.includes('definePage(') && cluster.samples.page.code.includes(cluster.constant));
+assert.equal(cluster.label,'集群 · 插件拓展');
+assert.equal(handbook.en.slots[cluster.id].label,'Cluster · Plugin extensions');
 // Preserve all headings, anchors, links, table cells and code examples across languages.
 function checkEquivalent(original,english,where) {
   const structure=html=>html.replace(/ data-label="[^"]*"/gu,'').match(/<[^>]+>/gu);
@@ -68,7 +74,8 @@ for (const slot of handbook.slots) {
   for (const {manifest,code} of samples) {
     const {ui,compatibility}=JSON.parse(manifest);
     assert.ok(ui.slots.includes(slot.id),slot.id);
-    assert.equal(compatibility.frameworkMinVersion,'0.4.3-rc.1',slot.id);
+    const minimum = slot.id === 'resource.cluster.menu.extensions' ? '0.4.4-alpha.14' : '0.4.3-rc.1';
+    assert.equal(compatibility.frameworkMinVersion,minimum,slot.id);
     assert.match(code,/export function createEntries\(/u);
   }
   const en=handbook.en.slots[slot.id];
