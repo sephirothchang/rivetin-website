@@ -202,19 +202,19 @@ export function documentation({ project, extensions, icon }) {
         <h3>Inside the 0.4.4 development build</h3>
         <p>These changes are being tested on CloudTower 4.10.0. The catalog below describes Rivetin <code>${escape(project.frameworkVersion)}</code>.</p>
         <div class="docs-rule" id="plugin-resources">
-          <strong>Backend Pod resources</strong>
-          <p>Only ROOT users with platform management access can expand Backend Pod resources in plugin settings. Compare CPU and memory use over time. Gaps indicate missing samples. Check the sample time before investigating a spike.</p>
+          <strong>Pod status</strong>
+          <p>In FW 0.4.4-alpha.24, ROOT users with platform management access can open Pod status in a backend plugin’s settings. Check readiness, CPU and memory trends, and recent redacted logs. Only the framework reads container logs.</p>
         </div>
         <div class="docs-rule" id="cluster-health">
           <strong>Cluster Health</strong>
           <p>In a cluster, open All → Plugin extensions → Cluster Health. Star the entry to pin it as a tab. Compare live risks with past inspections and check when the next inspection will run.</p>
-          <p>In development build 0.1.0-alpha.3, select a dimension to see live metrics, active alert counts and inspection checks below Findings and recommendations. The live score is hidden when key metrics are missing. Check report times when comparing inspections.</p>
+          <p>In development build 0.1.0-alpha.4, select a dimension to see its metrics, trends and checks. Inspection pass rates use the checks performed. To schedule inspections for one or more clusters, open Cluster Health settings in the plugin center.</p>
           <p>Cluster Health has its own data volume. Before switching from Automated Inspection, back up the old schedule and history. Keep both schedulers stopped during migration and verify the next run before enabling the new one.</p>
         </div>
         <div class="docs-rule" id="object-storage">
           <strong>Object Storage</strong>
           <p>Open Object Storage → Manage to configure bucket replication, assign policies to groups or work with S3 Tables inside the plugin. This requires ROOT or ADMIN, permission to operate the plugin and access to the service.</p>
-          <p>Plugin 0.1.0-alpha.48 uses management extension r8. Updating the extension alone preserves the existing RustFS configuration. Nodes without an IAM master key cannot register a new MFA device.</p>
+          <p>In plugin 0.1.0-alpha.52, use the grouped sidebar or the top menu on narrow screens. On the Running status page, Refresh also updates the VM status. Updating the r8 management extension alone preserves your RustFS configuration.</p>
           <p>If event notifications are off, enable them in System settings before configuring a target.</p>
           <p>Select a managed service and a node to compare resource use with deployment and transfer activity. The timeline covers operations the plugin observes. Direct traffic from external S3 clients is outside its scope.</p>
         </div>
