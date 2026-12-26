@@ -18,6 +18,11 @@ const figures=JSON.parse(await readFile(new URL('../src/developer-figures.json',
 const reader=await readFile(new URL('../src/developer-reader.js',import.meta.url),'utf8');
 const data=JSON.stringify({...handbook,en:englishEdition(handbook),boxes:Object.fromEntries(Object.entries(figures).map(([id,item])=>[id,item.box]))});
 const developerScript=reader.replace('GUIDE_DATA_URL', '/assets/developer-guide.json?v='+digest(data));
+let guideFonts = await readFile(path.join(root,'src/fonts/guide.css'),'utf8');
+for (const file of ['noto-sans-sc-guide.woff2','noto-sans-sc-variable.woff2']) {
+  const version = digest(await readFile(path.join(root,'src/fonts',file)));
+  guideFonts = guideFonts.replace(`"${file}"`, `"${file}?v=${version}"`);
+}
 const assetVersions={
   'assets/developers.js':digest(developerScript),
   'assets/mark.svg':digest(await readFile(path.join(root,'src','mark.svg'))),
@@ -36,6 +41,10 @@ for (const [id,{webp}] of Object.entries(figures)) {
 for (const [name, html] of Object.entries(pages)) {
   await mkdir(path.dirname(path.join(root,'dist',name)),{recursive:true});
   let versioned=html;
+  if (name === 'developers.html') {
+    const link = `<link rel="stylesheet" href="/assets/fonts/guide.css?v=${digest(guideFonts)}">`;
+    versioned = versioned.replace('</head>', link + '</head>');
+  }
   for (const [asset,version] of Object.entries(assetVersions)) versioned=versioned.replaceAll(`${asset}"`,`${asset}?v=${version}"`);
   for (const {code,asset,json} of languageFiles) {
     versioned=versioned.replace(`data-locale="${code}"`,`data-locale="${code}" data-translations="/${asset}?v=${digest(json)}"`);
@@ -46,6 +55,7 @@ for (const [source, name] of [['styles-v2.css', 'styles.css'], ['site-v2.js', 's
   await copyFile(path.join(root, 'src', source), path.join(root, 'dist', 'assets', name));
 }
 await cp(path.join(root, 'src', 'fonts'), path.join(root, 'dist', 'assets', 'fonts'), { recursive: true });
+await writeFile(path.join(assets,'fonts','guide.css'),guideFonts);
 for (const {asset,json} of languageFiles) await writeFile(path.join(root,'dist',asset),json);
 // Pages uploads omit dotfiles. Retire only the empty marker from older builds.
 const marker = path.join(root, 'dist', '.nojekyll');

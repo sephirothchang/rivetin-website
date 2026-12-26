@@ -107,7 +107,7 @@ const expectedFiles = [
   'assets/mark.svg','assets/site.js','assets/styles.css',...languageFiles.keys(),
   ...['dm-mono-400.woff2','dm-mono-500.woff2','dm-mono-OFL.txt','dm-sans-400.woff2',
       'dm-sans-OFL.txt','fonts.css','noto-sans-sc-characters.txt','noto-sans-sc-OFL.txt',
-      'noto-sans-sc-subset.woff2'].map(name=>'assets/fonts/'+name),
+      'noto-sans-sc-subset.woff2','guide.css','noto-sans-sc-guide.woff2','noto-sans-sc-variable.woff2'].map(name=>'assets/fonts/'+name),
   ...activeFiles, ...pluginPages,
 ];
 assert.ok(output.every(entry => entry.isDirectory() || entry.isFile()), 'Only regular web files may be served');
@@ -296,6 +296,29 @@ for (const match of fontCss.matchAll(/url\(([^)]+)\)/gu)) {
 for (const file of ['dm-sans-OFL.txt','dm-mono-OFL.txt','noto-sans-sc-OFL.txt']) {
   assert.match(await readFile(path.join(root,'assets','fonts',file),'utf8'),/SIL OPEN FONT LICENSE/u);
 }
+// Only the guide uses these local fonts. The full face must remain a fallback.
+const guideCss = await readFile(path.join(root,'assets/fonts/guide.css'),'utf8');
+const fontVersion = body => createHash('sha256').update(body).digest('hex').slice(0,12);
+for (const [name,html] of documents) {
+  assert.equal(html.includes('/assets/fonts/guide.css'), name === 'developers.html', name);
+  if (name === 'developers.html') {
+    assert.ok(html.includes(`href="/assets/fonts/guide.css?v=${fontVersion(guideCss)}"`));
+    assert.doesNotMatch(html, /<link[^>]*rel="preload"[^>]*\.woff2/iu);
+  }
+}
+const filesForGuide = ['noto-sans-sc-guide.woff2','noto-sans-sc-variable.woff2'];
+const urls = [...guideCss.matchAll(/url\("([^"]+)"\)/gu)].map(match=>match[1]);
+assert.doesNotMatch(guideCss, /@import|https?:|data:/iu);
+assert.equal(urls.length, filesForGuide.length);
+for (const [i,file] of filesForGuide.entries()) {
+  const bytes = await readFile(path.join(root,'assets/fonts',file));
+  assert.equal(bytes.toString('ascii',0,4),'wOF2');
+  assert.equal(bytes.readUInt32BE(8),bytes.length);
+  assert.equal(urls[i],`${file}?v=${fontVersion(bytes)}`);
+  if (i === 0) assert.ok(bytes.length < 768 * 1024, 'Check guide font size and coverage');
+}
+assert.match(guideCss,/--guide-sc:\s*"Rivetin Sans SC",\s*"Rivetin Guide SC",\s*"Rivetin Guide SC Full"/u);
+for (const family of ['DM Sans','DM Mono']) assert.ok(guideCss.includes(`"${family}", var(--guide-sc)`));
 const chineseGlyphs=await readFile(path.join(root,'assets/fonts/noto-sans-sc-characters.txt'),'utf8');
 assert.ok([...('简体中文')].every(c=>chineseGlyphs.includes(c)));
 for (const source of ['dist/assets/zh-CN.json','src/site-v2.js']) {

@@ -56,7 +56,7 @@
     const fields=t(s.english.fields,s.fields);
     return `<h1>${esc(label(s))}</h1><code>${s.id}</code><p><code>${s.constant}</code></p>
       <div class="dev-modes">${modes.map(mode=>`<button data-mode="${mode}">${t(...modeNames[mode])}</button>`).join('')}</div>
-      <button class="dev-diagram" aria-label="${t('Enlarge diagram','放大示意图')}"><img alt=""><span>⤢</span></button>
+      <button class="dev-diagram" aria-label="${t('Enlarge diagram','放大示意图')}"><img alt=""><span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13 13 3M3 8v5h5M8 3h5v5"/></svg></span></button>
       <p class="dev-caption"></p>
       <dialog class="dev-zoom"><form method="dialog"><button>${t('Close','关闭')} ×</button></form><img alt=""></dialog>
       ${fields.map(([title,html])=>`<h2>${title}</h2>${html}`).join('')}

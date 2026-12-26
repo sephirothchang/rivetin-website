@@ -1,0 +1,27 @@
+/* Use the site's Noto Sans SC first, then the additional common and guide
+   characters. The full local face is only needed for an uncovered glyph. */
+@font-face {
+  font-family: "Rivetin Guide SC";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("noto-sans-sc-guide.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Rivetin Guide SC Full";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("noto-sans-sc-variable.woff2") format("woff2");
+}
+
+/* Bilingual examples and slot samples can contain Han text in either locale. */
+.developer {
+  --guide-sc: "Rivetin Sans SC", "Rivetin Guide SC", "Rivetin Guide SC Full", "PingFang SC", "Microsoft YaHei";
+  --guide-text: "DM Sans", var(--guide-sc), sans-serif;
+  --mono: "DM Mono", var(--guide-sc), monospace;
+  font-family: var(--guide-text);
+}
+.developer .dev-codebar button { font-family: var(--guide-text); }
+.developer .dev-article pre { font-family: var(--mono); }
+.developer .dev-diagram span { display: grid; place-items: center; width: 22px; height: 22px; }
