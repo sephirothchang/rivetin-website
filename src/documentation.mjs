@@ -203,7 +203,7 @@ export function documentation({ project, extensions, icon }) {
         <p>These changes are being tested on CloudTower 4.10.0. The catalog below describes Rivetin <code>${escape(project.frameworkVersion)}</code>.</p>
         <div class="docs-rule" id="plugin-resources">
           <strong>Backend Pod resources</strong>
-          <p>Platform administrators can expand Backend Pod resources in plugin settings to compare CPU and memory use over time. Gaps indicate missing samples. Check the sample time before investigating a spike.</p>
+          <p>Only ROOT users with platform management access can expand Backend Pod resources in plugin settings. Compare CPU and memory use over time. Gaps indicate missing samples. Check the sample time before investigating a spike.</p>
         </div>
         <div class="docs-rule" id="cluster-health">
           <strong>Cluster Health</strong>
@@ -213,7 +213,8 @@ export function documentation({ project, extensions, icon }) {
         </div>
         <div class="docs-rule" id="object-storage">
           <strong>Object Storage</strong>
-          <p>Management tools under development include bucket replication, identity policies and S3 Tables. These workflows run inside the plugin. Availability depends on the management extension installed on the node.</p>
+          <p>Open Object Storage → Manage to configure bucket replication, assign policies to groups or work with S3 Tables inside the plugin. This requires ROOT or ADMIN, permission to operate the plugin and access to the service.</p>
+          <p>Plugin 0.1.0-alpha.46 uses management extension r8. Updating the extension alone preserves the existing RustFS configuration. Nodes without an IAM master key cannot register a new MFA device.</p>
           <p>Select a managed service and a node to compare resource use with deployment and transfer activity. The timeline covers operations the plugin observes. Direct traffic from external S3 clients is outside its scope.</p>
         </div>
         <h3>Extensions</h3>
