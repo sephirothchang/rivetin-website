@@ -49,6 +49,7 @@ const topics = [
   ['overview', 'Overview'], ['compatibility', 'Compatibility'],
   ['release-status', 'Internal builds'], ['installation', 'Installation'],
   ['extension-workflow', 'Manage extensions'], ['recovery', 'Updates and recovery'],
+  ['development', 'Development status'],
 ];
 
 // All guide URLs have the same sidebar. Its links also work on a direct visit
@@ -110,6 +111,7 @@ export function pluginDocumentation({ extension, extensions, icon }) {
         ${extension.validation ? `<h2>Development status</h2><p>${escape(extension.validation)}</p>` : ''}
         ${extension.downloadNotice ? `<span class="download-notice">${escape(extension.downloadNotice)}</span>` : ''}
         <div class="hero-actions">
+          ${['inspection','object'].includes(extension.key) ? `<a class="text-link" href="/guide.html#${extension.key === 'inspection' ? 'cluster-health' : 'object-storage'}">Development status ${icon('arrow')}</a>` : ''}
           <a class="text-link" href="/guide.html#extension-workflow">Manage extensions ${icon('arrow')}</a>
           <a class="text-link" href="/#extension-${escape(extension.key)}">Back to plugin list ${icon('arrow')}</a>
         </div>
@@ -197,6 +199,24 @@ export function documentation({ project, extensions, icon }) {
       <section id="development">
         <span class="section-label">06 / Development status</span>
         <h2>Development status</h2>
+        <h3>Inside the 0.4.4 development build</h3>
+        <p>These changes are being tested on CloudTower 4.10.0. The catalog below describes Rivetin <code>${escape(project.frameworkVersion)}</code>.</p>
+        <div class="docs-rule" id="plugin-resources">
+          <strong>Backend Pod resources</strong>
+          <p>Platform administrators can expand Backend Pod resources in plugin settings to compare CPU and memory use over time. Gaps indicate missing samples. Check the sample time before investigating a spike.</p>
+        </div>
+        <div class="docs-rule" id="cluster-health">
+          <strong>Cluster Health</strong>
+          <p>In a cluster, open All → Plugin extensions → Cluster Health. Star the entry to pin it as a tab. Compare live risks with past inspections and check when the next inspection will run.</p>
+          <p>The live score is hidden when key metrics are missing. Each completed inspection has its own results, so check the report time before comparing scores.</p>
+          <p>Cluster Health has its own data volume. Before switching from Automated Inspection, back up the old schedule and history. Keep both schedulers stopped during migration and verify the next run before enabling the new one.</p>
+        </div>
+        <div class="docs-rule" id="object-storage">
+          <strong>Object Storage</strong>
+          <p>Management tools under development include bucket replication, identity policies and S3 Tables. These workflows run inside the plugin. Availability depends on the management extension installed on the node.</p>
+          <p>Select a managed service and a node to compare resource use with deployment and transfer activity. The timeline covers operations the plugin observes. Direct traffic from external S3 clients is outside its scope.</p>
+        </div>
+        <h3>Extensions</h3>
         <p>The v4 preview lists <code data-catalog-v4-count>${extensions.length}</code> plugins.</p>
         <a class="text-link" href="/catalog/v4/plugins.json">View the v4 preview ${icon('external')}</a>
         <a class="text-link" href="/catalog/v4/release.json">View catalog metadata ${icon('external')}</a>
