@@ -148,12 +148,11 @@ async function setLanguage(code,remember=true) {
 function applyLanguage(code,pack) {
   // At the top there is no reading offset to restore. A different headline
   // height must not scroll the start of the next section into the viewport.
-  const previousScroll=window.scrollY;
   let anchor, anchorTop;
-  if (previousScroll > 0) {
+  if (window.scrollY > 0) {
     const candidates = document.querySelectorAll(
       '.hero-title,.release-overview,.component-grid article,.platform-downloads,.start-section,.feature,' +
-      '.extension-row,.section-heading,.docs-content h1,.docs-content h2,.docs-content p,.code-block'
+      '.extension-row,.section-heading,.docs-content h1,.docs-content h2,.docs-content p,.issue-index a,.issue h3,.code-block'
     );
     for (const item of candidates) {
       const {top,bottom}=item.getBoundingClientRect();
@@ -175,8 +174,10 @@ function applyLanguage(code,pack) {
   updatePageTitle();
   updateLocaleUI();
   document.dispatchEvent(new Event('site-language'));
+  // Layout may already have moved the viewport to keep the same text in view.
+  // Correct only the remaining displacement from the new scroll position.
   const delta=anchor?.isConnected?anchor.getBoundingClientRect().top-anchorTop:0;
-  if (delta) window.scrollTo({top:previousScroll+delta,behavior:'instant'});
+  if (delta) window.scrollTo({top:window.scrollY+delta,behavior:'instant'});
 }
 function closeLanguages() {
   languageLink.setAttribute('aria-expanded','false');
@@ -354,7 +355,7 @@ function setupReader(layout) {
 
   function markCurrent(url) {
     const plugin=current!=='/guide.html';
-    const hash=url.hash || '#overview';
+    const hash=url.hash==='#troubleshooting-health' ? '#troubleshooting' : url.hash || '#overview';
     for (const a of links) {
       if (a.pathname===current && (plugin || a.hash===hash)) {
         a.setAttribute('aria-current',plugin?'page':'location');
@@ -410,6 +411,7 @@ function setupReader(layout) {
       markCurrent(url);
       const section=url.hash && document.getElementById(url.hash.slice(1));
       if (section && article.contains(section) && url.hash!=='#overview') {
+        if (section.hasAttribute('tabindex')) section.focus({preventScroll:true});
         section.scrollIntoView({behavior:'instant',block:'start'});
       } else window.scrollTo({top:0,behavior:'instant'});
     } catch {

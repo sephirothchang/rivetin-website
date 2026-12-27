@@ -3,10 +3,34 @@ import assert from 'node:assert/strict';
 import { extensionCopy, extensionDefinitions, attachProjectState } from '../src/extension-copy.mjs';
 import { dictionaries } from '../src/localization.mjs';
 import { pluginGuidePath } from '../src/documentation.mjs';
+import { troubleshooting } from '../src/troubleshooting.mjs';
 import { messages } from '../src/zh-CN.mjs';
 import { readFileSync } from 'node:fs';
 
 const byKey = Object.fromEntries(extensionCopy.map(item=>[item.key,item]));
+
+test('troubleshooting is translated and separate from the catalog and development notes', () => {
+  const catalog=JSON.stringify(extensionCopy);
+  for (const {key} of extensionDefinitions) {
+    const {title,checks}=troubleshooting[key];
+    assert.ok(checks.length);
+    for (const row of [title,...checks]) {
+      assert.equal(row.length,6);
+      for (const [index,language] of ['zh-CN','ja','fr','de','ru'].entries()) {
+        assert.equal(dictionaries[language].messages[row[0]],row[index+1]);
+      }
+      assert.ok(!catalog.includes(row[0]));
+    }
+  }
+  assert.deepEqual(troubleshooting.vcenter.builds,['0.3.2-alpha.4','0.3.2-alpha.5']);
+  assert.match(troubleshooting.vcenter.checks[0][0],/inventory to refresh/u);
+  assert.deepEqual(troubleshooting.context.builds,['0.8.0-alpha.15']);
+  assert.match(troubleshooting.context.checks[0][0],/original task.*configuration/u);
+  const guide=readFileSync(new URL('../src/documentation.mjs',import.meta.url),'utf8');
+  for (const key of ['rivia','health']) {
+    assert.ok(guide.includes(troubleshooting[key].builds[0]));
+  }
+});
 
 test('Cluster Health and Automated Inspection retain distinct guides and translated descriptions in both catalogs', () => {
   const {inspection,health}=Object.fromEntries(extensionDefinitions.map(item=>[item.key,item]));

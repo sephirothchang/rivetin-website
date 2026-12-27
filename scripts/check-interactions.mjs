@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { attachProjectState, extensionCopy } from '../src/extension-copy.mjs';
+import { troubleshooting } from '../src/troubleshooting.mjs';
 
 // Optional offline QA reuses the adjacent project's installed jsdom. It does not
 // load URLs, fetch resources, launch a browser, or access the system clipboard.
@@ -307,6 +308,7 @@ for(const button of h.querySelectorAll('[data-extension]')) {
   assert.ok(!dialog.open);
 }
 passed.push('preview details, compatibility, dialog focus, guide links and shared preview buttons');
+assert.equal(h.querySelector('.issue, .issue-index, #troubleshooting'),null);
 home.window.close();
 
 const docs = await document('guide.html');
@@ -382,6 +384,12 @@ const checkGuide=async (item,code)=>{
   assert.equal(sidebar.querySelector('[aria-current="page"]').textContent.trim(),local(item.name));
   assert.deepEqual([...doc.querySelectorAll('#usage li')].map(li=>li.textContent),item.steps.map(local));
   assert.ok(doc.querySelector('#scope').textContent.includes(local(item.detail)));
+  const issue=troubleshooting[item.key];
+  const section=doc.querySelector('.plugin-content #troubleshooting');
+  assert.equal(section.querySelector('h2').textContent,local('Troubleshooting'));
+  assert.equal(section.querySelector('h3').textContent,local(issue.title[0]));
+  assert.deepEqual([...section.querySelectorAll('p')].map(p=>p.textContent),issue.checks.map(([text])=>local(text)));
+  assert.deepEqual([...section.querySelectorAll('code')].map(c=>c.textContent),issue.builds??[item.reviewedVersion]);
   if (item.key==='topology') {
     for (const text of [item.requirements,item.validation,item.downloadNotice]) {
       assert.ok(doc.querySelector('#scope').textContent.includes(local(text)));
@@ -426,6 +434,31 @@ for (const code of [...packs.keys(),'en']) {
   assert.equal(doc.querySelector('.docs-content'),initialArticle);
   assert.equal(doc.title,pack?.messages[mainTitle]??mainTitle);
   assert.equal(doc.location.hash,'#installation');
+  const healthInline=!extensionCopy.some(item=>item.key==='health');
+  assert.equal(doc.querySelectorAll('.issue-index a').length,extensionCopy.length+Number(healthInline));
+  for (const item of extensionCopy) {
+    const href=pluginPath(item.id)+'#troubleshooting';
+    const link=doc.querySelector('.issue-index a[href="'+href+'"]');
+    assert.equal(link.querySelector('strong').textContent,pack?.messages[item.name]??item.name);
+    const symptom=troubleshooting[item.key].title[0];
+    assert.ok(link.textContent.includes(pack?.messages[symptom]??symptom));
+  }
+  if (healthInline) {
+    doc.querySelector('.issue-index a[href="/guide.html#troubleshooting-health"]').click();
+    await settled();
+    assert.equal(doc.activeElement.id,'troubleshooting-health');
+    assert.equal(doc.activeElement.querySelector('h3').textContent,pack?.messages[troubleshooting.health.title[0]]??troubleshooting.health.title[0]);
+  }
+  const menu=extensionCopy.find(item=>item.key==='context');
+  if (menu) {
+    doc.querySelector('.issue-index a[href="'+pluginPath(menu.id)+'#troubleshooting"]').click();
+    await settled();
+    assert.equal(doc.location.pathname,pluginPath(menu.id));
+    assert.equal(doc.activeElement,doc.querySelector('.plugin-content #troubleshooting'));
+    doc.activeElement.querySelector('a[href="/guide.html#troubleshooting"]').click();
+    await settled();
+    assert.equal(doc.activeElement,initialArticle.querySelector('#troubleshooting'));
+  }
   assert.equal(doc.querySelector('[role="tab"][aria-selected="true"]').textContent,'macOS');
   assert.deepEqual([...doc.querySelectorAll('code')].map(e=>e.textContent),immutableCode);
   assert.equal(doc.querySelector('.copy-code').textContent,pack?.messages.Copy??'Copy');
@@ -442,6 +475,7 @@ assert.equal(readerRequests.length,pluginGuides.size);
 assert.deepEqual(new Set(readerRequests),pluginGuides);
 reader.window.close();
 passed.push('guides in every language share one sidebar, reject wrong and late responses and preserve the selected CLI and inline code');
+passed.push('troubleshooting links lead to versioned plugin guidance with focus and locale preserved');
 const cliBlocks = [...d.querySelectorAll('[data-cli-command]')];
 assert.equal(cliBlocks.length,2);
 const allCommandsUse = prefix => cliBlocks.every(code=>code.textContent.split('\n').every(line=>line === prefix || line.startsWith(prefix+' ')));
@@ -631,6 +665,21 @@ for (const [type,expected] of [['navigate',['installation']],['back_forward',[]]
   initial.window.close();
 }
 passed.push('a remembered language honors direct section links without overriding history scroll restoration');
+
+// The browser has already compensated for most of the translated layout.
+// A symptom in the middle of the list should stay at the same reading height.
+const scrolled=await document('guide.html');
+const reading=scrolled.window.document;
+const symptom=reading.querySelector('.issue-index a');
+scrolled.window.scrollY=2500;
+scrolled.window.scrollTo=({top})=>{scrolled.window.scrollY=top;};
+symptom.getBoundingClientRect=()=>({top:reading.documentElement.lang==='en'?110:116,bottom:190});
+reading.addEventListener('site-language',()=>{scrolled.window.scrollY=2850;});
+chooseLanguage(reading);
+await settled();
+assert.equal(scrolled.window.scrollY,2856);
+scrolled.window.close();
+passed.push('language switching preserves the reading position after browser scroll anchoring');
 
 const rapid=await document('index.html');
 const rw=rapid.window;

@@ -1,3 +1,6 @@
+import { extensionDefinitions } from './extension-copy.mjs';
+import { troubleshooting } from './troubleshooting.mjs';
+
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
@@ -49,7 +52,7 @@ const topics = [
   ['overview', 'Overview'], ['compatibility', 'Compatibility'],
   ['release-status', 'Internal builds'], ['installation', 'Installation'],
   ['extension-workflow', 'Manage extensions'], ['recovery', 'Updates and recovery'],
-  ['development', 'Development status'],
+  ['development', 'Development status'], ['troubleshooting', 'Troubleshooting'],
 ];
 
 // All guide URLs have the same sidebar. Its links also work on a direct visit
@@ -87,9 +90,50 @@ function topologyExample(icon) {
   </figure>`;
 }
 
+function issueDetails(extension) {
+  const { builds, title, checks } = troubleshooting[extension.key];
+  const versions = builds ?? [extension.preview.version];
+  return `<div class="issue">
+    <div class="issue-version">
+      <span>${builds ? 'Development build' : 'Preview version'}</span>
+      ${versions.map(version=>`<code>${escape(version)}</code>`).join(' ')}
+    </div>
+    <h3>${escape(title[0])}</h3>
+    ${checks.map(([text])=>`<p>${escape(text)}</p>`).join('')}
+  </div>`;
+}
+
+function troubleshootingIndex(extensions, icon) {
+  // The older catalog has Automated Inspection. Cluster Health has its own
+  // development notes until the catalog supplies a dedicated plugin guide.
+  const health = extensionDefinitions.find(item=>item.key==='health');
+  const includeHealth = !extensions.some(item=>item.id===health.id);
+  const entries = includeHealth ? [...extensions, health] : extensions;
+  return `<section id="troubleshooting" tabindex="-1">
+    <span class="section-label">07 / Troubleshooting</span>
+    <h2>Troubleshooting by plugin</h2>
+    <p>Choose a symptom and check the plugin version before following the steps.</p>
+    <ul class="issue-index">${entries.map(item=>{
+      const issue = troubleshooting[item.key];
+      const href = includeHealth && item.id===health.id
+        ? '/guide.html#troubleshooting-health' : `/${pluginGuidePath(item)}#troubleshooting`;
+      return `<li><a href="${href}">
+        ${icon(item.icon)}
+        <span><strong>${escape(item.name)}</strong>${issue.builds ? '<small>Development build</small>' : ''}
+          <span>${escape(issue.title[0])}</span></span>
+        ${icon('arrow')}
+      </a></li>`;
+    }).join('')}</ul>
+    ${includeHealth ? `<div id="troubleshooting-health" tabindex="-1">
+      <h2>${escape(health.name)}</h2>${issueDetails(health)}
+      <a class="text-link" href="/guide.html#cluster-health">Development status ${icon('arrow')}</a>
+    </div>` : ''}
+  </section>`;
+}
+
 export function pluginDocumentation({ extension, extensions, icon }) {
   const { version, compatibility } = extension.preview;
-  const development = {inspection:'cluster-health', health:'cluster-health', object:'object-storage'}[extension.key];
+  const development = {inspection:'cluster-health', health:'cluster-health', object:'object-storage', rivia:'rivia-settings'}[extension.key];
   return reader({extensions, icon, selected:extension.id, article:`
     <article class="docs-content plugin-content" data-page="/${pluginGuidePath(extension)}">
       <span class="section-label">Plugin guides</span>
@@ -111,7 +155,13 @@ export function pluginDocumentation({ extension, extensions, icon }) {
         ${extension.requirements ? `<p>${escape(extension.requirements)}</p>` : ''}
         ${extension.validation ? `<h2>Development status</h2><p>${escape(extension.validation)}</p>` : ''}
         ${extension.downloadNotice ? `<span class="download-notice">${escape(extension.downloadNotice)}</span>` : ''}
+      </section>
+      <section id="troubleshooting" tabindex="-1">
+        <span class="section-label">${escape(extension.name)}</span>
+        <h2>Troubleshooting</h2>
+        ${issueDetails(extension)}
         <div class="hero-actions">
+          <a class="text-link" href="/guide.html#troubleshooting">Troubleshooting by plugin ${icon('arrow')}</a>
           ${development ? `<a class="text-link" href="/guide.html#${development}">Development status ${icon('arrow')}</a>` : ''}
           <a class="text-link" href="/guide.html#extension-workflow">Manage extensions ${icon('arrow')}</a>
           <a class="text-link" href="/#extension-${escape(extension.key)}">Back to plugin list ${icon('arrow')}</a>
@@ -209,8 +259,10 @@ export function documentation({ project, extensions, icon }) {
         <div class="docs-rule" id="cluster-health">
           <strong>Cluster Health</strong>
           <p>In a cluster, open All → Plugin extensions → Cluster Health. Star the entry to pin it as a tab. Compare live risks with past inspections and check when the next inspection will run.</p>
-          <p>In development build 0.1.0-alpha.6, select a dimension to review metrics, trends and checks. Major faults can cap the health score. The pass rate uses only the checks performed. Schedule inspections in Cluster Health settings in the plugin center.</p>
-          <p>Optional hardware readings require explicit approval of commands and hosts in SSH Channel 0.3.2-alpha.4 or later. They do not affect the score.</p>
+          <p>In development build 0.1.0-alpha.8, Overview shows the current score and collection time. Explore the 24-hour, 7-day or 30-day trend to see past scores and data coverage. The gauge and findings stay current.</p>
+          <p>The findings list covers all dimensions by default. Select a dimension on the left to see its risks, recommended actions and metrics on the right. Select it again to clear the filter. Major faults can cap the score.</p>
+          <p>On the Inspections tab, Latest inspection shows when the last completed task was created, even if it failed. A complete report calculates the pass rate from the checks performed. Manage schedules in the plugin center under Cluster Health.</p>
+          <p>For optional hardware readings, approve the commands and hosts for Cluster Health in SSH Channel 0.3.2-alpha.4 or later. ROOT can view the samples under Hardware. The samples do not affect the score.</p>
           <p>Cluster Health has its own data volume. Before switching from Automated Inspection, back up the old schedule and history. Keep both schedulers stopped during migration and verify the next run before enabling the new one.</p>
         </div>
         <div class="docs-rule" id="object-storage">
@@ -222,12 +274,14 @@ export function documentation({ project, extensions, icon }) {
         </div>
         <div class="docs-rule" id="rivia-settings">
           <strong>Rivia Assistant</strong>
-          <p>In development build 0.6.0-alpha.31, open Rivia’s settings and go to General → Appearance and guidance. Choose one of three character styles and save. Rivia follows your system’s reduced motion setting.</p>
+          <p>In development build 0.6.0-alpha.32, open General → Appearance and guidance in Rivia. The three cards take turns showing idle animations. Hover over a card to preview it. On wide screens, the 1:1 inset shows the actual size of the floating button.</p>
+          <p>Click a card or use the arrow keys to choose Mag-Lev Sprite, R-Orbital Core (default) or Cyber-Pet Pod. Select Save to apply the style. Rivia respects your system’s reduced motion setting.</p>
         </div>
         <h3>Extensions</h3>
         <p>The v4 preview lists <code data-catalog-v4-count>${extensions.length}</code> plugins.</p>
         <a class="text-link" href="/catalog/v4/plugins.json">View the v4 preview ${icon('external')}</a>
         <a class="text-link" href="/catalog/v4/release.json">View catalog metadata ${icon('external')}</a>
       </section>
+      ${troubleshootingIndex(extensions, icon)}
     </article>`});
 }
