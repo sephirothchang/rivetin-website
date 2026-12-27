@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extensionCopy, extensionDefinitions, attachProjectState } from '../src/extension-copy.mjs';
+import { extensionCopy, extensionDefinitions, attachProjectState, attachGuideVersions } from '../src/extension-copy.mjs';
 import { dictionaries } from '../src/localization.mjs';
-import { pluginGuidePath } from '../src/documentation.mjs';
+import { documentation, pluginDocumentation, pluginGuidePath } from '../src/documentation.mjs';
 import { troubleshooting } from '../src/troubleshooting.mjs';
 import { messages } from '../src/zh-CN.mjs';
 import { readFileSync } from 'node:fs';
 
 const byKey = Object.fromEntries(extensionCopy.map(item=>[item.key,item]));
 
-test('troubleshooting is translated and separate from the catalog and development notes', () => {
+test('plugin checks are translated and separate from catalog descriptions', () => {
   const catalog=JSON.stringify(extensionCopy);
   for (const {key} of extensionDefinitions) {
     const {title,checks}=troubleshooting[key];
@@ -26,9 +26,36 @@ test('troubleshooting is translated and separate from the catalog and developmen
   assert.match(troubleshooting.vcenter.checks[0][0],/inventory to refresh/u);
   assert.deepEqual(troubleshooting.context.builds,['0.8.0-alpha.15']);
   assert.match(troubleshooting.context.checks[0][0],/original task.*configuration/u);
-  const guide=readFileSync(new URL('../src/documentation.mjs',import.meta.url),'utf8');
-  for (const key of ['rivia','health']) {
-    assert.ok(guide.includes(troubleshooting[key].builds[0]));
+});
+
+test('the guide directory covers current plugins and older URLs keep their own advice', () => {
+  const project=JSON.parse(readFileSync(new URL('../src/project-state.json',import.meta.url)));
+  const extensions=attachGuideVersions(attachProjectState(project).map(item=>({...item,preview:item})));
+  const icon=()=>'';
+  const overview=documentation({project,extensions,icon});
+  const directory=overview.match(/<ul class="guide-index">[\s\S]*?<\/ul>/u)[0];
+  assert.doesNotMatch(overview,/auto-inspection\.html|troubleshooting|class="docs-details issue"/u);
+  assert.match(overview,/href="\/guide\.html#plugin-guides"/u);
+  assert.ok(overview.includes('data-catalog-v4-count>'+project.extensions.length+'</code>'));
+  for (const extension of extensions) {
+    const {key,development}=extension;
+    const plugin=pluginDocumentation({extension,extensions,icon});
+    assert.equal(directory.includes('href="/'+pluginGuidePath(extension)+'"'),Boolean(development));
+    assert.equal(directory.includes(extension.description),Boolean(development));
+    assert.doesNotMatch(plugin,/issue-index|<section id="troubleshooting"|href="[^"]*#troubleshooting/u);
+    assert.equal(plugin.split('id="troubleshooting"').length,2);
+    assert.equal(plugin.includes(troubleshooting.health.title[0]),key==='health');
+    assert.ok(plugin.includes(troubleshooting[key].title[0]));
+    assert.ok(!overview.includes(troubleshooting[key].title[0]));
+    if (['rivia','health','object'].includes(key)) {
+      const usage=plugin.match(/<section id="usage">[\s\S]*?<\/section>/u)[0];
+      assert.ok(usage.includes(troubleshooting[key].builds[0]));
+    }
+    if (key==='health') {
+      assert.doesNotMatch(plugin,/href="\/#extension-health"|In the inspection center/u);
+      assert.match(plugin,/Manage schedules in the plugin center under Cluster Health/u);
+    }
+    if (key==='inspection') assert.match(plugin,/has been retired[\s\S]*href="\/docs\/plugins\/skyline-health\.html"/u);
   }
 });
 

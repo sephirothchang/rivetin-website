@@ -2,7 +2,7 @@ import { developerGuide } from './developers.mjs';
 import { cloudDiagram } from './cloud-diagram.mjs';
 import { componentDiagram } from './component-diagrams.mjs';
 import { readFileSync } from 'node:fs';
-import { attachProjectState } from './extension-copy.mjs';
+import { attachProjectState, attachGuideVersions } from './extension-copy.mjs';
 import { selectPluginReleases } from './catalog-releases.mjs';
 import { documentation, pluginDocumentation, pluginGuidePath } from './documentation.mjs';
 import { publicCatalogState } from '../scripts/catalog-files.mjs';
@@ -36,6 +36,7 @@ const mark = '<svg class="brand-mark" aria-hidden="true" xmlns="http://www.w3.or
 const brand = `<span class="brand">${mark}<span>Rivetin</span></span>`;
 
 export const extensions = attachProjectState(project).map(extension=>({...extension,...selectPluginReleases(extension.id,catalogState,project.frameworkVersion)}));
+export const guideExtensions = attachGuideVersions(extensions);
 
 function head(title, description, page = 'index.html') {
   const production = process.env.RIVETIN_SITE_MODE === 'production';
@@ -185,7 +186,7 @@ function featureDialogs() {
 }
 
 function footer() {
-  return `<footer class="footer"><div class="container"><div class="footer-top"><div class="footer-brand"><a href="/index.html" aria-label="Rivetin home">${brand}</a><p>Small extensions.<br>A better CloudTower.</p></div><div class="footer-column"><h3>Project</h3><a href="/index.html#platform">Why Rivetin</a><a href="/index.html#downloads">Components</a><a href="/index.html#extensions">Extensions</a><a href="/index.html#get-started">Getting started</a><a href="/guide.html#development">Development status</a></div><div class="footer-column"><h3>Resources</h3><a href="/guide.html">Documentation</a><a href="/developers.html">Developers</a><a href="/guide.html#compatibility">Compatibility</a><a href="${repository}" target="_blank" rel="noopener noreferrer">Website repository ${icon('external')}</a></div></div><div class="footer-bottom"><span>© 2026 Rivetin. MIT licensed.</span><p>Independent community project. Not affiliated with or endorsed by SmartX.</p><a href="https://rivetin.dev">rivetin.dev ${icon('external')}</a></div></div></footer>`;
+  return `<footer class="footer"><div class="container"><div class="footer-top"><div class="footer-brand"><a href="/index.html" aria-label="Rivetin home">${brand}</a><p>Small extensions.<br>A better CloudTower.</p></div><div class="footer-column"><h3>Project</h3><a href="/index.html#platform">Why Rivetin</a><a href="/index.html#downloads">Components</a><a href="/index.html#extensions">Extensions</a><a href="/index.html#get-started">Getting started</a><a href="/guide.html#development">Development status</a></div><div class="footer-column"><h3>Resources</h3><a href="/guide.html">Documentation</a><a href="/developers.html">Developers</a><a href="/guide.html#compatibility">Compatibility</a><a href="${repository}" target="_blank" rel="noopener noreferrer">Website repository ${icon('external')}</a></div></div><div class="footer-bottom"><span>© 2026 Rivetin · Apache-2.0</span><p>Independent community project. Not affiliated with or endorsed by SmartX.</p><a href="https://rivetin.dev">rivetin.dev ${icon('external')}</a></div></div></footer>`;
 }
 
 // Preview controls have no URL. Only the two catalog documents are linked.
@@ -394,18 +395,18 @@ function home() {
 }
 
 function guide() {
-  return `${head('Documentation — Rivetin','Rivetin compatibility, project status and extension reference for CloudTower.','guide.html')}<body>${header(true)}${documentation({project,extensions,icon})}${footer()}</body></html>`;
+  return `${head('Documentation — Rivetin','Rivetin compatibility, project status and extension reference for CloudTower.','guide.html')}<body>${header(true)}${documentation({project,extensions:guideExtensions,icon})}${footer()}</body></html>`;
 }
 
 function pluginGuide(extension) {
   const page = pluginGuidePath(extension);
   const title = extension.name + ' — Rivetin';
-  const content = pluginDocumentation({extension,extensions,icon});
+  const content = pluginDocumentation({extension,extensions:guideExtensions,icon});
   return [page, `${head(title,extension.description,page)}<body>${header(true)}${content}${footer()}</body></html>`];
 }
 
 export const pages = {
-  ...Object.fromEntries(extensions.map(pluginGuide)),
+  ...Object.fromEntries(guideExtensions.map(pluginGuide)),
   'index.html':home(),
   'guide.html':guide(),
   'developers.html':`${head('Plugin developer guide — Rivetin','Build CloudTower plugins with the Rivetin SDK.','developers.html')}<body>${header(false,true)}${developerGuide(icon)}${footer()}</body></html>`,

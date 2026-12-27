@@ -152,7 +152,7 @@ function applyLanguage(code,pack) {
   if (window.scrollY > 0) {
     const candidates = document.querySelectorAll(
       '.hero-title,.release-overview,.component-grid article,.platform-downloads,.start-section,.feature,' +
-      '.extension-row,.section-heading,.docs-content h1,.docs-content h2,.docs-content p,.issue-index a,.issue h3,.code-block'
+      '.extension-row,.section-heading,.docs-content h1,.docs-content h2,.docs-content p,.guide-index a,.issue summary,.code-block'
     );
     for (const item of candidates) {
       const {top,bottom}=item.getBoundingClientRect();
@@ -341,7 +341,8 @@ function setupCommands(article) {
 // static document so bookmarks and open-in-new-tab behave normally.
 function setupReader(layout) {
   const sidebar=layout.querySelector('.docs-sidebar');
-  const tree=sidebar.querySelector('.guides-tree');
+  const toggle=sidebar.querySelector('[aria-controls="plugin-sidebar"]');
+  const list=sidebar.querySelector('#plugin-sidebar');
   const links=[...sidebar.querySelectorAll('a[href]')].filter(a=>a.pathname!=='/');
   const routes=new Set(links.map(a=>a.pathname));
   const mobile=matchMedia('(max-width:680px)');
@@ -349,23 +350,51 @@ function setupReader(layout) {
   const canonical=document.querySelector('link[rel="canonical"]');
   let article=layout.querySelector('.docs-content');
   let current=location.pathname;
+  // Direct visits to retired guides must still work with Back, even though
+  // their URLs no longer appear in the current sidebar.
+  if (article.dataset.page===current) routes.add(current);
   let pending;
   setupCommands(article);
   const pages=new Map([[current, {article,title:englishTitle,description:englishDescription}]]);
 
+  function expandGuides(open) {
+    toggle.setAttribute('aria-expanded',String(open));
+    list.hidden=!open;
+  }
+  toggle.hidden=false;
+  toggle.addEventListener('click',()=>expandGuides(list.hidden));
+  expandGuides(!mobile.matches);
+  mobile.addEventListener('change',()=>expandGuides(!mobile.matches));
+
   function markCurrent(url) {
     const plugin=current!=='/guide.html';
-    const hash=url.hash==='#troubleshooting-health' ? '#troubleshooting' : url.hash || '#overview';
+    let hash=url.hash || '#overview';
+    // Older guide bookmarks point to the plugin list. Plugin bookmarks still
+    // reveal their own instructions, including on in-place history navigation.
+    if (!plugin && hash==='#troubleshooting') {
+      hash='#plugin-guides';
+      history.replaceState(history.state,'',hash);
+    }
+    const target=document.getElementById(hash.slice(1));
+    const issue=target?.closest('details.issue');
+    if (issue) issue.open=true;
+    const section=target?.closest('section');
+    const topic=section?.id ? '#'+section.id : hash;
     for (const a of links) {
-      if (a.pathname===current && (plugin || a.hash===hash)) {
+      if (a.pathname===current && (plugin || a.hash===topic)) {
         a.setAttribute('aria-current',plugin?'page':'location');
       } else a.removeAttribute('aria-current');
     }
-    if (mobile.matches) tree.open=false;
-    else if (plugin || hash==='#development') tree.open=true;
+    if (mobile.matches) expandGuides(false);
+    else if (plugin) expandGuides(true);
+    return issue?.querySelector('summary') ?? target;
   }
-  markCurrent(location);
-  mobile.addEventListener('change',()=>{tree.open=!mobile.matches;});
+  const oldHealthLink=url=>url.pathname==='/guide.html' && url.hash==='#troubleshooting-health';
+  if (oldHealthLink(location)) selectPage(new URL(location.href),false);
+  else {
+    const initial=markCurrent(location);
+    if (initial?.id==='plugin-guides') initial.scrollIntoView({behavior:'instant',block:'start'});
+  }
 
   async function loadPage(path,signal) {
     if (pages.has(path)) return pages.get(path);
@@ -381,6 +410,9 @@ function setupReader(layout) {
   }
 
   async function selectPage(url,push) {
+    const previous=current;
+    const redirect=oldHealthLink(url);
+    if (redirect) url=new URL('/docs/plugins/skyline-health.html#troubleshooting',url);
     // A fast second click must not let a late response replace the new page.
     pending?.abort();
     const request=new AbortController();
@@ -393,8 +425,9 @@ function setupReader(layout) {
       if (pending!==request) return;
       if (request.signal.aborted) throw Error('Guide timed out');
       if (push && url.href!==location.href) history.pushState(null,'',url);
+      else if (redirect) history.replaceState(history.state,'',url);
       if (article!==page.article) {
-        // Only the ten paths from the sidebar are cached. Keeping the article
+        // Only known guide paths are cached. Keeping the article
         // node preserves the chosen CLI tab when readers return to the guide.
         pages.set(url.pathname,page);
         article.removeAttribute('aria-busy');
@@ -408,11 +441,24 @@ function setupReader(layout) {
         updatePageTitle();
         updateLocaleUI();
       }
-      markCurrent(url);
-      const section=url.hash && document.getElementById(url.hash.slice(1));
-      if (section && article.contains(section) && url.hash!=='#overview') {
-        if (section.hasAttribute('tabindex')) section.focus({preventScroll:true});
+      const section=markCurrent(url);
+      if (!push && section?.id==='plugin-guides') {
+        // History restores the old scroll offset after popstate. Keep the
+        // previous guide in view even if the mobile tree is now collapsed.
+        const link=[...section.querySelectorAll('.guide-index a')].find(a=>a.pathname===previous);
+        const target=link ?? section;
+        window.requestAnimationFrame(()=>{
+          if (!target.isConnected || location.href!==url.href) return;
+          target.focus({preventScroll:true});
+          target.scrollIntoView({behavior:'instant',block:link?'nearest':'start'});
+        });
+      } else if (url.hash && section && article.contains(section) && url.hash!=='#overview') {
+        if (section.matches('summary,[tabindex]')) section.focus({preventScroll:true});
         section.scrollIntoView({behavior:'instant',block:'start'});
+      } else if (article.classList.contains('plugin-content')) {
+        article.focus({preventScroll:true});
+        if (mobile.matches) article.scrollIntoView({behavior:'instant',block:'start'});
+        else window.scrollTo({top:0,behavior:'instant'});
       } else window.scrollTo({top:0,behavior:'instant'});
     } catch {
       if (pending!==request) return;

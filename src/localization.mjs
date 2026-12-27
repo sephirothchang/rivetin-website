@@ -1,7 +1,7 @@
 import { releaseMessages } from './release-copy.mjs';
 import { developerMessages } from './developers.mjs';
 import { readFileSync } from 'node:fs';
-import { extensionCopy } from './extension-copy.mjs';
+import { guideCopy } from './extension-copy.mjs';
 import { messages, richMessages } from './zh-CN.mjs';
 
 const labels = {
@@ -67,7 +67,7 @@ for (const code of Object.keys(namedLanguages)) {
     richMessages:{...releaseMessages(code,true),...base.richMessages} };
 }
 for (const pack of Object.values(dictionaries)) {
-  for (const {name} of extensionCopy) pack.labels[name+' — Rivetin']=pack.messages[name]+' — Rivetin';
+  for (const {name} of guideCopy) pack.labels[name+' — Rivetin']=pack.messages[name]+' — Rivetin';
 }
 
 // Require the same complete set of messages in every language before building.

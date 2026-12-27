@@ -11,7 +11,8 @@ const root = path.resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const files = (await readdir(root,{recursive:true})).filter(file => file.endsWith('.html')).map(file=>file.replaceAll('\\','/'));
 const documents = new Map(await Promise.all(files.map(async name => [name, await readFile(path.join(root, name), 'utf8')])));
 const project = JSON.parse(await readFile(new URL('../src/project-state.json',import.meta.url),'utf8'));
-const { extensionCopy } = await import('../src/extension-copy.mjs');
+const { extensionCopy, guideCopy } = await import('../src/extension-copy.mjs');
+const guideVersions = JSON.parse(await readFile(new URL('../src/guide-versions.json',import.meta.url),'utf8'));
 let checkedLinks = 0;
 const production = process.argv.includes('--production');
 const catalogState=await publicCatalogState(path.dirname(root));
@@ -33,19 +34,27 @@ const snapshotDir='catalog/v4/releases/'+catalogState.releaseMetadata.publicatio
 assert.deepEqual([...activeFiles].sort(), [
   'catalog/v4/plugins.json','catalog/v4/release.json',snapshotDir+'/plugins.json',snapshotDir+'/release.json',
 ].sort(), 'Only the current release snapshot is public');
-const pluginPages = project.extensions.map(({id})=>'docs/plugins/'+id.replace(/^rivetin-/u,'')+'.html');
+const guidePath = id => 'docs/plugins/'+id.replace(/^rivetin-/u,'')+'.html';
+const pluginPages = guideCopy.map(({id})=>guidePath(id));
 // Check the full output, including files that are not linked by the UI.
 const output = await readdir(root, { recursive:true, withFileTypes:true });
 const languages=['en','zh-CN','ja','fr','de','ru'];
 const languageFiles=new Map();
+const licenseLine = '© 2026 Rivetin · Apache-2.0';
 for (const code of languages.slice(1)) {
   const name='assets/'+code+'.json';
   const body=await readFile(path.join(root,name),'utf8');
-  assert.equal(JSON.parse(body).locale,code);
+  const dictionary = JSON.parse(body);
+  assert.equal(dictionary.locale,code);
+  assert.equal(dictionary.messages[licenseLine],licenseLine,code+' project license');
   const hash=createHash('sha256').update(body).digest('hex').slice(0,12);
   languageFiles.set(name,'data-locale="'+code+'" data-translations="/'+name+'?v='+hash+'"');
 }
 const handbook=JSON.parse(await readFile(path.join(root,'assets/developer-guide.json'),'utf8'));
+for (const {pages} of [handbook, handbook.en]) {
+  assert.match(pages.pack,/Apache-2\.0/u);
+  assert.doesNotMatch([pages.resources,pages.pack,pages.versions,pages.agent].join('\n'),/\bMIT\b/u);
+}
 const diagrams=new Set(handbook.slots.flatMap(slot=>Object.values(slot.modes)));
 assert.equal(handbook.slots.length,99);
 assert.equal(diagrams.size,174);
@@ -142,6 +151,7 @@ const symbol = badge.match(/<g transform="translate\(6 6\)">([\s\S]+?)<\/g>/u)?.
 assert.match(badge, /viewBox="0 0 48 48"[^>]*><rect [^>]*rx="11" fill="#FFFFFF" stroke="#D5DEE6"/u);
 assert.match(symbol, /^<circle cx="10" cy="8\.8" r="2\.85" fill="#FF5216"\/><path d="[^"]+" stroke="#18232E" stroke-width="4\.4" stroke-linecap="round" stroke-linejoin="round"\/>$/u);
 for (const [name, html] of documents) {
+  assert.ok(html.includes('<div class="footer-bottom"><span>'+licenseLine+'</span>'),name+' project license');
   assert.ok(html.includes(`rel="icon" href="/assets/mark.svg?v=${badgeVersion}"`), name+' versioned favicon');
   for (const section of [html.match(/<header\b[\s\S]*?<\/header>/u)?.[0], html.match(/<footer\b[\s\S]*?<\/footer>/u)?.[0]]) {
     const marks = [...(section || '').matchAll(/<svg class="brand-mark"[^>]*aria-hidden="true"[^>]*viewBox="0 0 36 36" fill="none">([\s\S]*?)<\/svg>/gu)];
@@ -230,7 +240,7 @@ for (const [page,html] of documents) {
 }
 const languageData=JSON.parse(await readFile(path.join(root,'assets','zh-CN.json'),'utf8'));
 assert.equal(languageData.messages['Host access'],'主机访问');
-assert.equal(languageData.messages['Host Terminal'],'主机终端');
+assert.equal(languageData.messages['Host Terminal'],'主机 SSH 终端');
 assert.equal(languageData.messages['Platform components'],'平台组件');
 for (const [key, message] of Object.entries(languageData.richMessages)) {
   const tokens = text => (text.match(/\{\d+\}/gu) ?? []).sort();
@@ -269,24 +279,43 @@ for(const extension of project.extensions) {
   assert.deepEqual(selected.preview.compatibility, extension.compatibility);
   assert.ok(dialog.includes('<code>' + extension.version + '</code>'));
   assert.ok(dialog.includes(extension.id));
-  const page = 'docs/plugins/'+extension.id.replace(/^rivetin-/u,'')+'.html';
+  const page = guidePath(extension.id);
+  assert.ok(dialog.includes('href="/'+page+'"'),extension.id+' catalog guide link');
+  assert.ok(documents.get(page).includes('href="/#extension-'+copy.key+'"'));
+  assert.ok(dialog.includes('class="button download-button button-dark"'));
+  assert.doesNotMatch(dialog,/<a\b[^>]*\sdownload[\s=>]/iu);
+  assert.ok(homepage.includes('<code>v' + extension.version + '</code>'));
+}
+const currentGuides = guideCopy.filter(({id})=>Object.hasOwn(guideVersions,id)).map(({id})=>guidePath(id));
+assert.equal(currentGuides.length,Object.keys(guideVersions).length);
+function guideLinks(fragment) {
+  return [...fragment.matchAll(/href="\/(docs\/plugins\/[^"#]+\.html)"/gu)].map(match=>match[1]);
+}
+const index = guide.match(/<ul class="guide-index">[\s\S]*?<\/ul>/u)?.[0];
+assert.ok(index,'Plugin guides must open a list');
+assert.deepEqual(guideLinks(index),currentGuides,'Directory must match the visible development plugins');
+for (const page of ['guide.html',...pluginPages]) {
+  const sidebar = documents.get(page).match(/<nav class="docs-sidebar"[\s\S]*?<\/nav>/u)?.[0];
+  assert.ok(sidebar?.includes('href="/guide.html#plugin-guides"'),page+' directory link');
+  assert.deepEqual(guideLinks(sidebar),currentGuides,page+' sidebar must match the directory');
+}
+for (const copy of guideCopy) {
+  const page = guidePath(copy.id);
   const pluginHtml = documents.get(page);
-  assert.ok(dialog.includes('href="/'+page+'"') && guide.includes('href="/'+page+'"'),extension.id+' guide links');
+  const {version,compatibility} = guideVersions[copy.id] ?? project.extensions.find(item=>item.id===copy.id);
   assert.ok(pluginHtml.includes('<h1>'+copy.name+'</h1>'));
-  assert.ok(pluginHtml.includes('href="/#extension-'+copy.key+'"'));
-  assert.ok(pluginHtml.includes('href="/'+page+'" aria-current="page"'));
-  assert.ok(pluginHtml.includes('<code>'+extension.version+'</code>'));
+  if (guideVersions[copy.id]) assert.ok(pluginHtml.includes('href="/'+page+'" aria-current="page"'),page);
+  const facts = pluginHtml.match(/<dl class="extension-facts">[\s\S]*?<\/dl>/u)?.[0];
+  for (const value of [version,compatibility.frameworkMinVersion,compatibility.towerBuilds.join(', ')]) {
+    assert.ok(facts?.includes('<code>'+value+'</code>'),page+' must show '+value);
+  }
+  assert.doesNotMatch(pluginHtml,/<a\b[^>]*\sdownload[\s=>]/iu);
+  if (copy.downloadNotice) assert.ok(pluginHtml.includes(copy.downloadNotice));
+  assert.ok(pluginHtml.includes('data-page="/'+page+'"'),copy.id+' article must match its URL');
   assert.ok(pluginHtml.includes('data-translations="/assets/zh-CN.json?v='));
   if(production) assert.ok(pluginHtml.includes('href="https://rivetin.dev/'+page+'"'));
-  assert.ok(dialog.includes('class="button download-button button-dark"'));
-  assert.doesNotMatch(dialog+pluginHtml,/<a\b[^>]*\sdownload[\s=>]/iu);
-  if (copy.downloadNotice) assert.ok(pluginHtml.includes(copy.downloadNotice));
-  assert.ok(homepage.includes('<code>v' + extension.version + '</code>'));
-  assert.ok(pluginHtml.includes('data-page="/'+page+'"'),extension.id+' article must match its URL');
-  assert.ok(pluginHtml.includes('<code>'+selected.preview.compatibility.frameworkMinVersion+'</code>'));
-  assert.ok(pluginHtml.includes('<code>'+selected.preview.compatibility.towerBuilds.join(', ')+'</code>'));
 }
-assert.ok(guide.includes('<details class="guides-tree" open>'));
+assert.ok(guide.includes('class="guides-tree"'));
 assert.ok(!guide.includes('status-table'),'Readers select plugins from the shared navigation');
 for(const id of ['release-status','compatibility','installation','extension-workflow','recovery','development']) {
   assert.ok(guide.includes(`id="${id}"`),`Missing guide section ${id}`);

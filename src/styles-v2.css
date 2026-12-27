@@ -597,17 +597,17 @@ html[lang=zh-CN] .hero-side>p {max-width:min(98%,21em);letter-spacing:0;line-hei
 /* A common hover tint for the cards, step list, extension library and submenus.
    The pseudo-element never changes the size or pointer target of the row. */
 @media (hover:hover) {
-  :where(.start-steps li,.extension-row,.nav-popover a,.language-option,.mobile-menu a,.docs-sidebar a,.guides-tree summary) {
+  :where(.start-steps li,.extension-row,.nav-popover a,.language-option,.mobile-menu a,.docs-sidebar a,.guides-heading button) {
     position:relative;isolation:isolate;
   }
-  :where(.feature,.start-steps li,.extension-row,.nav-popover a,.language-option,.mobile-menu a,.docs-sidebar a,.guides-tree summary)::before {
+  :where(.feature,.start-steps li,.extension-row,.nav-popover a,.language-option,.mobile-menu a,.docs-sidebar a,.guides-heading button)::before {
     content:"";position:absolute;z-index:-1;pointer-events:none;
     inset:1px 0;border-radius:8px;
     background:linear-gradient(105deg,#bcefdc 0%,#daf5eb 67%,#e3f7f0);
     box-shadow:inset 0 0 7px 2px #f8fafb96,0 0 5px #7adcb11c;
     opacity:0;transition:opacity .22s ease-out;
   }
-  :where(.feature,.start-steps li,.extension-row,.nav-popover a,.language-option,.mobile-menu a,.docs-sidebar a:not([aria-current]),.guides-tree summary):hover::before {
+  :where(.feature,.start-steps li,.extension-row,.nav-popover a,.language-option,.mobile-menu a,.docs-sidebar a:not([aria-current]),.guides-heading button):hover::before {
     opacity:.4;
   }
   .start-steps li::before,.extension-row::before {
@@ -638,62 +638,70 @@ html[lang=zh-CN] .hero-side>p {max-width:min(98%,21em);letter-spacing:0;line-hei
   padding-right:8px;scrollbar-width:thin;scrollbar-color:#cdd6dc transparent;
 }
 .docs-sidebar>* {flex:none}
-.docs-sidebar>a,.guides-tree summary,.plugin-sidebar a {
+.docs-sidebar>a,.guides-heading a,.plugin-sidebar a {
   display:flex;align-items:center;line-height:1.4;padding:8px 0;
 }
 .docs-sidebar .section-label {font-size:13px;font-weight:500;color:#243543}
-.guides-tree summary {cursor:pointer;list-style:none;justify-content:space-between;user-select:none}
-.guides-tree summary::-webkit-details-marker {display:none}
-.guides-tree summary .icon {width:14px;height:14px;transition:transform .2s ease}
-.guides-tree[open] summary .icon {transform:rotate(180deg)}
-.guides-tree[open] summary {color:#18232e;font-weight:500}
+.guides-heading {display:flex;align-items:center;color:#18232e;font-weight:500}
+.guides-heading a {flex:1;overflow-wrap:anywhere}
+.guides-heading button {
+  display:grid;place-items:center;flex:none;width:34px;height:34px;
+  background:transparent;border:0;color:inherit;padding:0;cursor:pointer;
+}
+.guides-heading button:focus-visible,.guides-heading a:focus-visible {outline-offset:-2px}
+.guides-heading button .icon {width:14px;height:14px;transition:transform .2s ease}
+.guides-heading button[aria-expanded=true] .icon {transform:rotate(180deg)}
 .plugin-sidebar {margin:3px 0 1px 4px;border-left:1px solid #d7dfe4}
 .plugin-sidebar a {
   gap:9px;font-size:12px;padding:8px 6px 8px 12px;
   border-left:2px solid transparent;margin-left:-1px;border-radius:0 5px 5px 0;
 }
 .plugin-sidebar .icon {width:16px;height:16px;stroke-width:1.7}
-.plugin-sidebar a:hover,.guides-tree summary:hover {color:#127351}
+.plugin-sidebar a:hover,.guides-heading :is(a,button):hover {color:#127351}
 .plugin-sidebar [aria-current=page] {color:#126249;border-color:#16976c;background:#e3f4ed;font-weight:500}
-.docs-sidebar>a[aria-current=location] {color:#126249;font-weight:500}
+.docs-sidebar a[aria-current=location] {color:#126249;font-weight:500}
 .docs-layout .docs-content {min-height:calc(100vh - 148px)}
 .reader-error {font-size:12px;color:#983b25;padding:10px 0}
 .docs-content[aria-busy=true] {cursor:progress}
 .docs-content:focus {outline:0}
-.docs-content #troubleshooting {scroll-margin-top:0}
-.docs-content :is(#troubleshooting,#troubleshooting-health):focus {outline:none}
-.docs-content :is(#troubleshooting,#troubleshooting-health):focus-visible>h2 {
-  text-decoration:underline 2px #16976c;text-underline-offset:6px;
-}
 #development .docs-rule strong {font-size:15px}
 #development .docs-rule p {font-size:14px;color:#536473}
-#development .docs-rule+h3 {margin-top:28px}
-.issue-index {
+.guide-updates {list-style:none;padding:0;margin:14px 0 28px}
+.guide-updates li {display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 16px;padding-block:6px}
+.guide-updates code {font:12px "DM Mono",monospace;color:#536473}
+.docs-content #plugin-guides {scroll-margin-top:0}
+/* Leave room for the sticky sidebar when the last section is shorter than it. */
+@media (min-width:681px) {
+  #plugin-guides {min-height:min(60rem,calc(100dvh - var(--header-height) - 18px))}
+}
+#plugin-guides>p {text-wrap:balance}
+#plugin-guides:focus {outline:none}
+#plugin-guides:focus-visible h2 {text-decoration:underline 2px #16976c;text-underline-offset:6px}
+.guide-index {
   display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));
   gap:0 32px;padding:0;margin:20px 0 0;list-style:none;
 }
-.issue-index li {border-top:1px solid #dae2e7}
-.issue-index a {
+.guide-index li {border-top:1px solid #dae2e7}
+.guide-index a {
   display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:12px;
   padding:16px 4px;height:100%;overflow-wrap:anywhere;
 }
-.issue-index .icon {width:18px;height:18px;margin-top:3px}
-.issue-index a>.icon:last-child {color:#677887;width:15px}
-.issue-index strong {font-size:15px;font-weight:550}
-.issue-index small {display:inline-block;font-size:12px;color:#126249;margin-left:9px}
-.issue-index span span {display:block;margin-top:3px;font-size:13px;color:#536473}
-.issue-index a:is(:hover,:focus-visible) {color:#126249}
-.issue-index a:is(:hover,:focus-visible) strong {text-decoration:underline;text-underline-offset:4px}
-#troubleshooting-health {border-top:1px solid #dae2e7;margin-top:16px;padding-top:16px}
-#troubleshooting-health .text-link {margin-top:18px}
-.plugin-content #troubleshooting {border-top:1px solid #dae2e7;padding-top:24px}
-.plugin-content #troubleshooting>.section-label {font-family:inherit;font-size:13px;font-weight:500;color:#536473}
-.plugin-content #troubleshooting h2 {margin-top:5px}
+.guide-index .icon {width:18px;height:18px;margin-top:3px}
+.guide-index a>.icon:last-child {color:#677887;width:15px}
+.guide-index strong {font-size:15px;font-weight:550}
+.guide-index span span {display:block;margin-top:3px;font-size:13px;color:#536473;text-wrap:balance}
+.guide-index a:is(:hover,:focus-visible) {color:#126249}
+.guide-index a:is(:hover,:focus-visible) strong {text-decoration:underline;text-underline-offset:4px}
+.plugin-content #usage>p+p {margin-top:12px}
+.retired-guide p {font-size:14px;color:#445361}
+.retired-guide a {margin-top:6px}
+.issue summary {font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+.issue summary:is(:hover,:focus-visible) {color:#126249}
+.issue summary:focus-visible {outline:2px solid #126249;outline-offset:2px}
+.issue>div {scroll-margin-top:6rem}
 .issue-version {display:flex;gap:6px 12px;flex-wrap:wrap;align-items:baseline;font-size:13px;color:#536473}
 .issue-version code {font:12px "DM Mono",monospace}
-.issue h3 {margin:14px 0 8px;font-size:17px;line-height:1.5;font-weight:550;overflow-wrap:anywhere}
-.issue p {font-size:15px;color:#445361;line-height:1.85}
-.issue p+p {margin-top:10px}
+.issue p {margin-top:10px;font-size:14px;line-height:1.85;color:#445361}
 @media (max-width:1100px) {
   .docs-layout {grid-template-columns:200px minmax(0,1fr);gap:38px}
 }
@@ -713,8 +721,11 @@ html[lang=zh-CN] .hero-side>p {max-width:min(98%,21em);letter-spacing:0;line-hei
   .docs-sidebar>a {padding-block:6px}
   .docs-sidebar>a:last-child {display:none}
   .guides-tree {width:100%;margin-top:6px}
-  .guides-tree summary {padding:10px 12px;background:#edf2f5;border-radius:5px}
-  .plugin-sidebar {display:grid;grid-template-columns:1fr 1fr;border:0;margin:4px 0 0}
+  .guides-heading {background:#edf2f5;border-radius:5px}
+  .guides-heading a {padding:12px}
+  .guides-heading button {width:44px;height:44px}
+  .plugin-sidebar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:0;margin:4px 0 0;overflow-wrap:anywhere}
+  .guide-index {grid-template-columns:1fr}
   .plugin-sidebar a {border-radius:5px;padding:9px 6px;margin:0}
   .docs-layout .docs-content {min-height:0}
 }

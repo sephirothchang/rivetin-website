@@ -72,7 +72,7 @@ test('an explicit preview review is pinned to the source commit and catalog dige
 test('both languages show preview versions and metadata without distributing packages', async () => {
   const { readFile } = await import('node:fs/promises');
   const project = JSON.parse(await readFile(new URL('../src/project-state.json', import.meta.url), 'utf8'));
-  const { pages, extensions } = await import('../src/site-v2.mjs');
+  const { pages, extensions, guideExtensions } = await import('../src/site-v2.mjs');
   const { chineseHtml } = await import('../src/localization.mjs');
   const home = pages['index.html'];
   const guide = pages['guide.html'];
@@ -107,11 +107,19 @@ test('both languages show preview versions and metadata without distributing pac
     assert.deepEqual(e.preview.compatibility.towerBuilds,e.declaredTowerBuilds);
     assert.ok(home.includes(e.preview.version));
     const url='docs/plugins/'+e.id.replace(/^rivetin-/u,'')+'.html';
-    assert.ok(guide.includes('href="/'+url+'"'));
     assert.ok(home.includes('href="/'+url+'"'));
     assert.ok(pages[url].includes('/#extension-' + e.key));
     assert.ok(pages[url].includes('<h1>'+e.name+'</h1>'));
     assert.ok(chineseHtml(pages[url]).includes('使用步骤'));
+  }
+  const index = guide.match(/<ul class="guide-index">[\s\S]*?<\/ul>/u)?.[0];
+  assert.ok(index);
+  for (const item of guideExtensions) {
+    const url = 'docs/plugins/'+item.id.replace(/^rivetin-/u,'')+'.html';
+    assert.equal(index.includes('href="/'+url+'"'),Boolean(item.development),item.id);
+    assert.ok(pages[url].includes('<h1>'+item.name+'</h1>'),item.id);
+    if (item.development) assert.ok(pages[url].includes('<code>'+item.development.version+'</code>'),item.id);
+    assert.equal(home.includes('href="/'+url+'"'),!item.developmentOnly,item.id);
   }
   for(const page of [home,guide]) {
     assert.doesNotMatch(page,/[A-Z]:[\\/]|\.local[\\/]|\.private\.json|scopeId|hostId=|\.rivetin\.json/u);

@@ -5,6 +5,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { attachProjectState, extensionCopy } from '../src/extension-copy.mjs';
 import { troubleshooting } from '../src/troubleshooting.mjs';
+import { guideExtensions } from '../src/site-v2.mjs';
 
 // Optional offline QA reuses the adjacent project's installed jsdom. It does not
 // load URLs, fetch resources, launch a browser, or access the system clipboard.
@@ -46,7 +47,9 @@ async function document(name,prepare) {
 }
 const state = JSON.parse(await readFile(path.join(root,'src/project-state.json'),'utf8'));
 const pluginPath = id => '/docs/plugins/'+id.replace(/^rivetin-/u,'')+'.html';
-const pluginGuides = new Set(extensionCopy.map(copy=>pluginPath(copy.id)));
+const pluginGuides = new Set(guideExtensions.map(item=>pluginPath(item.id)));
+const activeGuides = guideExtensions.filter(item=>item.development);
+const activePaths = activeGuides.map(item=>pluginPath(item.id));
 const catalog = JSON.parse(await readFile(path.join(root,'dist/catalog/v4/plugins.json'),'utf8'));
 
 // Apply the same rule before and after localization, including dialogs that
@@ -314,23 +317,43 @@ home.window.close();
 const docs = await document('guide.html');
 const d = docs.window.document;
 assertPreviewOnly(d);
-assert.equal(pluginGuides.size, catalog.plugins.length);
-assert.equal(d.querySelectorAll('.docs-sidebar .plugin-sidebar a').length,pluginGuides.size);
+assert.equal(+(d.querySelector('[data-catalog-v4-count]').textContent),catalog.plugins.length);
+assert.deepEqual([...d.querySelectorAll('.docs-sidebar .plugin-sidebar a')].map(link=>link.pathname),activePaths);
 assert.ok(!d.querySelector('.status-table'));
-assert.ok(d.querySelector('.guides-tree').open);
-d.querySelector('.guides-tree summary').click();
-assert.ok(!d.querySelector('.guides-tree').open);
-d.querySelector('.guides-tree summary').click();
-assert.ok(d.querySelector('.guides-tree').open);
-for (const item of extensionCopy) {
+assert.equal(d.querySelector('details.issue,#troubleshooting,.issue-index,a[href*="#troubleshooting"]'),null);
+const guideLink=d.querySelector('.guides-heading a');
+const guideToggle=d.querySelector('.guides-heading button[aria-controls="plugin-sidebar"]');
+const guideList=d.getElementById('plugin-sidebar');
+assert.ok(!guideToggle.hidden && !guideList.hidden);
+guideToggle.click();
+assert.equal(guideToggle.getAttribute('aria-expanded'),'false');
+assert.ok(guideList.hidden);
+guideLink.click();
+await settled();
+assert.equal(d.location.hash,'#plugin-guides');
+assert.equal(d.activeElement,d.getElementById('plugin-guides'));
+assert.equal(guideLink.getAttribute('aria-current'),'location');
+assert.ok(guideList.hidden);
+guideToggle.click();
+assert.equal(guideToggle.getAttribute('aria-expanded'),'true');
+assert.ok(!guideList.hidden);
+assert.equal(d.location.hash,'#plugin-guides');
+for (const item of guideExtensions) {
   const url=pluginPath(item.id);
-  assert.ok(d.querySelector('.guides-tree .plugin-sidebar a[href="'+url+'"]'));
   const plugin = await document(url.slice(1));
   const doc = plugin.window.document;
   assertPreviewOnly(doc);
   assert.equal(doc.querySelector('h1').textContent,item.name);
-  assert.equal(doc.querySelector('.plugin-sidebar [aria-current=page]').getAttribute('href'),url);
-  assert.equal(doc.querySelectorAll('.plugin-sidebar [aria-current=page]').length,1);
+  const selected=[...doc.querySelectorAll('.plugin-sidebar [aria-current=page]')];
+  assert.deepEqual(selected.map(link=>link.pathname),item.development?[url]:[]);
+  const {version,compatibility}=item.development??item.preview;
+  assert.equal(doc.querySelector('.extension-facts dt').textContent,item.development?'Development build':'Preview version');
+  assert.deepEqual([...doc.querySelectorAll('.extension-facts code')].map(el=>el.textContent),
+    [version,compatibility.frameworkMinVersion,compatibility.towerBuilds.join(', ')]);
+  if (item.key==='inspection') {
+    assert.ok(doc.querySelector('.retired-guide a[href="/docs/plugins/skyline-health.html"]'));
+    assert.ok(doc.querySelector('details.issue > #troubleshooting'));
+  }
   assert.equal(doc.querySelectorAll('.plugin-content').length,1);
   assert.deepEqual([...doc.querySelectorAll('#usage li')].map(li=>li.textContent),item.steps);
   assert.ok(doc.querySelector('#scope').textContent.includes(item.detail));
@@ -345,7 +368,7 @@ for (const item of extensionCopy) {
   assertPreviewOnly(doc);
   plugin.window.close();
 }
-passed.push('bilingual plugin guides have unique routes, scoped steps and matching navigation');
+passed.push('guide links and folding operate independently, and retired guides retain direct URLs');
 // Exercise in-place navigation with the actual built pages and no network.
 const reader=await document('guide.html');
 const win=reader.window, doc=win.document;
@@ -363,20 +386,22 @@ const loadGuide=async (url,options)=>{
   readerRequests.push(url);
   return asHtml(url);
 };
-const selectGuide=async url=>{
-  sidebar.querySelector('a[href="'+url+'"]').click();
+const selectGuide=async (url,source=sidebar)=>{
+  source.querySelector('a[href="'+url+'"]').click();
   await settled();
   assert.equal(doc.querySelector('.site-header'),header);
   assert.equal(doc.querySelector('.docs-sidebar'),sidebar);
   assert.equal(doc.querySelectorAll('.docs-content').length,1);
   assert.equal(doc.querySelector('.docs-content').getAttribute('aria-busy'),null);
 };
-const checkGuide=async (item,code)=>{
+const checkGuide=async (item,code,source=sidebar)=>{
   const pack=packs.get(code);
   const local=text=>pack?.messages[text]??text;
   const url=pluginPath(item.id);
-  await selectGuide(url);
+  await selectGuide(url,source);
   assert.equal(doc.location.pathname,url);
+  assert.equal(doc.location.hash,'');
+  assert.equal(doc.activeElement,doc.querySelector('.plugin-content'));
   assert.equal(doc.querySelector('.docs-content').dataset.page,url);
   assert.ok(doc.querySelector('.reader-error').hidden);
   assert.equal(doc.title,local(item.name)+' — Rivetin');
@@ -385,9 +410,14 @@ const checkGuide=async (item,code)=>{
   assert.deepEqual([...doc.querySelectorAll('#usage li')].map(li=>li.textContent),item.steps.map(local));
   assert.ok(doc.querySelector('#scope').textContent.includes(local(item.detail)));
   const issue=troubleshooting[item.key];
-  const section=doc.querySelector('.plugin-content #troubleshooting');
-  assert.equal(section.querySelector('h2').textContent,local('Troubleshooting'));
-  assert.equal(section.querySelector('h3').textContent,local(issue.title[0]));
+  assert.equal(doc.querySelector('.issue-index,section#troubleshooting,a[href*="#troubleshooting"]'),null);
+  const section=doc.querySelector('.plugin-content #scope details.issue > #troubleshooting');
+  const toggle=section.parentElement.querySelector('summary');
+  assert.equal(toggle.textContent,local(issue.title[0]));
+  assert.ok(!section.parentElement.open);
+  toggle.click();
+  assert.ok(section.parentElement.open);
+  toggle.click();
   assert.deepEqual([...section.querySelectorAll('p')].map(p=>p.textContent),issue.checks.map(([text])=>local(text)));
   assert.deepEqual([...section.querySelectorAll('code')].map(c=>c.textContent),issue.builds??[item.reviewedVersion]);
   if (item.key==='topology') {
@@ -402,7 +432,7 @@ const checkGuide=async (item,code)=>{
 doc.querySelector('[data-os="1"]').click();
 const immutableCode=[...initialArticle.querySelectorAll('code')].map(e=>e.textContent);
 const mainTitle=doc.title;
-const [firstPath,secondPath]=pluginGuides;
+const [firstPath,secondPath]=activePaths;
 for (const fake of [
   {ok:false},
   {...asHtml(firstPath),headers:{get:()=>'text/plain'}},
@@ -420,7 +450,7 @@ win.fetch=(url,options)=>url!==firstPath?loadGuide(url,options):new Promise(reso
   signal=options.signal;
 });
 sidebar.querySelector('a[href="'+firstPath+'"]').click();
-await checkGuide(extensionCopy[1],'en');
+await checkGuide(activeGuides[1],'en');
 assert.ok(signal.aborted);
 completeSlow(asHtml(firstPath));
 await settled();
@@ -428,37 +458,25 @@ assert.equal(doc.location.pathname,secondPath);
 win.fetch=loadGuide;
 for (const code of [...packs.keys(),'en']) {
   await verifyChoice(doc,code);
-  for (const item of extensionCopy) await checkGuide(item,code);
-  await selectGuide('/guide.html#installation');
   const pack=packs.get(code);
+  const local=text=>pack?.messages[text]??text;
+  for (const item of activeGuides) {
+    await selectGuide('/guide.html#plugin-guides');
+    const index=doc.querySelector('#plugin-guides .guide-index');
+    assert.equal(doc.activeElement,index.parentElement);
+    assert.equal(doc.querySelector('.guides-heading [aria-current=location]').textContent,local('Plugin guides'));
+    assert.deepEqual([...index.querySelectorAll('a')].map(a=>a.pathname),activePaths);
+    const link=index.querySelector('a[href="'+pluginPath(item.id)+'"]');
+    assert.equal(link.querySelector('strong').textContent,local(item.name));
+    assert.equal(link.querySelector('span span').textContent,local(item.description));
+    assert.equal(link.querySelectorAll(':scope > svg').length,2);
+    await checkGuide(item,code,index);
+  }
+  await selectGuide('/guide.html#installation');
   assert.equal(doc.querySelector('.docs-content'),initialArticle);
   assert.equal(doc.title,pack?.messages[mainTitle]??mainTitle);
   assert.equal(doc.location.hash,'#installation');
-  const healthInline=!extensionCopy.some(item=>item.key==='health');
-  assert.equal(doc.querySelectorAll('.issue-index a').length,extensionCopy.length+Number(healthInline));
-  for (const item of extensionCopy) {
-    const href=pluginPath(item.id)+'#troubleshooting';
-    const link=doc.querySelector('.issue-index a[href="'+href+'"]');
-    assert.equal(link.querySelector('strong').textContent,pack?.messages[item.name]??item.name);
-    const symptom=troubleshooting[item.key].title[0];
-    assert.ok(link.textContent.includes(pack?.messages[symptom]??symptom));
-  }
-  if (healthInline) {
-    doc.querySelector('.issue-index a[href="/guide.html#troubleshooting-health"]').click();
-    await settled();
-    assert.equal(doc.activeElement.id,'troubleshooting-health');
-    assert.equal(doc.activeElement.querySelector('h3').textContent,pack?.messages[troubleshooting.health.title[0]]??troubleshooting.health.title[0]);
-  }
-  const menu=extensionCopy.find(item=>item.key==='context');
-  if (menu) {
-    doc.querySelector('.issue-index a[href="'+pluginPath(menu.id)+'#troubleshooting"]').click();
-    await settled();
-    assert.equal(doc.location.pathname,pluginPath(menu.id));
-    assert.equal(doc.activeElement,doc.querySelector('.plugin-content #troubleshooting'));
-    doc.activeElement.querySelector('a[href="/guide.html#troubleshooting"]').click();
-    await settled();
-    assert.equal(doc.activeElement,initialArticle.querySelector('#troubleshooting'));
-  }
+  assert.equal(doc.querySelectorAll('details.issue').length,0);
   assert.equal(doc.querySelector('[role="tab"][aria-selected="true"]').textContent,'macOS');
   assert.deepEqual([...doc.querySelectorAll('code')].map(e=>e.textContent),immutableCode);
   assert.equal(doc.querySelector('.copy-code').textContent,pack?.messages.Copy??'Copy');
@@ -471,11 +489,53 @@ for (const code of [...packs.keys(),'en']) {
   }
   assertPreviewOnly(doc);
 }
-assert.equal(readerRequests.length,pluginGuides.size);
-assert.deepEqual(new Set(readerRequests),pluginGuides);
+assert.equal(readerRequests.length,activePaths.length);
+assert.deepEqual(new Set(readerRequests),new Set(activePaths));
 reader.window.close();
 passed.push('guides in every language share one sidebar, reject wrong and late responses and preserve the selected CLI and inline code');
-passed.push('troubleshooting links lead to versioned plugin guidance with focus and locale preserved');
+passed.push('six localized directories link to the top of each guide, with advice inside the guide');
+const oldIndex=await document('guide.html',w=>{
+  w.matchMedia=()=>({matches:true,addEventListener(){}});
+  w.requestAnimationFrame=callback=>callback();
+  w.fetch=async url=>asHtml(url);
+  w.history.replaceState(null,'','#troubleshooting');
+});
+assert.equal(oldIndex.window.location.hash,'#plugin-guides');
+const phone=oldIndex.window.document;
+assert.ok(phone.querySelector('#plugin-sidebar').hidden);
+phone.querySelector('.guides-heading button').click();
+assert.ok(!phone.querySelector('#plugin-sidebar').hidden);
+phone.querySelector('.guides-heading a').click();
+await settled();
+assert.ok(phone.querySelector('#plugin-sidebar').hidden);
+assert.equal(phone.activeElement.id,'plugin-guides');
+const lastGuide=phone.querySelector('.guide-index li:last-child a');
+lastGuide.click();
+await settled();
+assert.equal(phone.location.pathname,lastGuide.pathname);
+assert.equal(phone.activeElement,phone.querySelector('.plugin-content'));
+oldIndex.window.history.replaceState(null,'','/guide.html#plugin-guides');
+oldIndex.window.dispatchEvent(new oldIndex.window.PopStateEvent('popstate'));
+await settled();
+assert.equal(phone.activeElement,lastGuide);
+assert.ok(phone.querySelector('.reader-error').hidden);
+oldIndex.window.close();
+const oldHealth=await document('guide.html',w=>{
+  w.history.replaceState(null,'','#troubleshooting-health');
+  w.fetch=async url=>asHtml(url);
+});
+await settled();
+assert.equal(oldHealth.window.location.pathname,'/docs/plugins/skyline-health.html');
+assert.equal(oldHealth.window.location.hash,'#troubleshooting');
+assert.ok(oldHealth.window.document.querySelector('details.issue[open] > #troubleshooting'));
+oldHealth.window.close();
+for (const path of pluginGuides) {
+  const deep=await document(path.slice(1),w=>w.history.replaceState(null,'','#troubleshooting'));
+  assert.equal(deep.window.location.hash,'#troubleshooting');
+  assert.ok(deep.window.document.querySelector('details.issue[open] > #troubleshooting'));
+  deep.window.close();
+}
+passed.push('old bookmarks reach the plugin list or reveal the requested in-guide advice');
 const cliBlocks = [...d.querySelectorAll('[data-cli-command]')];
 assert.equal(cliBlocks.length,2);
 const allCommandsUse = prefix => cliBlocks.every(code=>code.textContent.split('\n').every(line=>line === prefix || line.startsWith(prefix+' ')));
@@ -667,10 +727,10 @@ for (const [type,expected] of [['navigate',['installation']],['back_forward',[]]
 passed.push('a remembered language honors direct section links without overriding history scroll restoration');
 
 // The browser has already compensated for most of the translated layout.
-// A symptom in the middle of the list should stay at the same reading height.
-const scrolled=await document('guide.html');
+// A symptom in a plugin guide should stay at the same reading height.
+const scrolled=await document(pluginPath(extensionCopy[0].id).slice(1));
 const reading=scrolled.window.document;
-const symptom=reading.querySelector('.issue-index a');
+const symptom=reading.querySelector('.issue summary');
 scrolled.window.scrollY=2500;
 scrolled.window.scrollTo=({top})=>{scrolled.window.scrollY=top;};
 symptom.getBoundingClientRect=()=>({top:reading.documentElement.lang==='en'?110:116,bottom:190});

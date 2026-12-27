@@ -2,6 +2,7 @@
 // supplies the exact version and compatibility shown on the website.
 import { readFileSync } from 'node:fs';
 import { additions } from './release-copy.mjs';
+import guideVersions from './guide-versions.json' with { type:'json' };
 
 const original = [
   {
@@ -185,6 +186,21 @@ const reviewed = state.copyVersions ?? Object.fromEntries(original.map(item=>[it
 export const extensionDefinitions = [...original,...additions];
 export const extensionCopy = extensionDefinitions.filter(item=>Object.hasOwn(reviewed,item.id))
   .map(item=>({...item,reviewedVersion:reviewed[item.id]}));
+
+// Keep previously published guide URLs available even after a plugin leaves
+// the current guide index. A new guide never implies a downloadable package.
+export const guideCopy = extensionDefinitions.filter(item =>
+  Object.hasOwn(guideVersions,item.id) || Object.hasOwn(reviewed,item.id));
+for (const id of Object.keys(guideVersions)) {
+  if (!guideCopy.some(item=>item.id===id)) throw Error('Missing plugin guide copy for '+id);
+}
+export function attachGuideVersions(catalog) {
+  return guideCopy.map(copy => {
+    const entry = catalog.find(item=>item.id===copy.id);
+    return { ...(entry ?? copy), development:guideVersions[copy.id], developmentOnly:!entry };
+  });
+}
+
 export function attachProjectState(project) {
   if(project.extensions.length!==extensionCopy.length) throw Error('Review website copy for selected plugins');
   return extensionCopy.map(copy => {

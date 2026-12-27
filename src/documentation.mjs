@@ -1,4 +1,3 @@
-import { extensionDefinitions } from './extension-copy.mjs';
 import { troubleshooting } from './troubleshooting.mjs';
 
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -52,22 +51,43 @@ const topics = [
   ['overview', 'Overview'], ['compatibility', 'Compatibility'],
   ['release-status', 'Internal builds'], ['installation', 'Installation'],
   ['extension-workflow', 'Manage extensions'], ['recovery', 'Updates and recovery'],
-  ['development', 'Development status'], ['troubleshooting', 'Troubleshooting'],
+  ['development', 'Development status'],
 ];
+
+// Retired plugins keep their published URLs and catalog entries, but the
+// sidebar and the directory both describe the current set of plugins.
+const activeGuides = extensions => extensions.filter(item => item.development);
+
+function guideIndex(extensions, icon) {
+  return `<section id="plugin-guides" tabindex="-1">
+    <h2>Plugin guides</h2>
+    <p>Select a plugin to check compatibility, learn how to use the development build and troubleshoot issues.</p>
+    <ul class="guide-index">${activeGuides(extensions).map(item => `
+      <li><a href="/${pluginGuidePath(item)}">
+        ${icon(item.icon)}
+        <span><strong>${escape(item.name)}</strong><span>${escape(item.description)}</span></span>
+        ${icon('arrow')}
+      </a></li>`).join('')}
+    </ul>
+  </section>`;
+}
 
 // All guide URLs have the same sidebar. Its links also work on a direct visit
 // or when the visitor opens a guide in a new tab.
 function reader({ extensions, icon, selected, article }) {
-  const pluginLinks = extensions.map(item=>`
+  const pluginLinks = activeGuides(extensions).map(item=>`
     <a href="/${pluginGuidePath(item)}"${selected===item.id?' aria-current="page"':''}>${icon(item.icon)}<span>${escape(item.name)}</span></a>`);
   return `<main id="main" class="docs-layout container">
     <nav class="docs-sidebar" aria-label="Documentation">
       <span class="section-label">Documentation</span>
       ${topics.map(([id,name])=>`<a href="/guide.html#${id}">${name}</a>`).join('')}
-      <details class="guides-tree" open>
-        <summary>Plugin guides ${icon('chevron')}</summary>
-        <div class="plugin-sidebar">${pluginLinks.join('')}</div>
-      </details>
+      <div class="guides-tree">
+        <div class="guides-heading">
+          <a id="plugin-guides-link" href="/guide.html#plugin-guides">Plugin guides</a>
+          <button type="button" aria-labelledby="plugin-guides-link" aria-controls="plugin-sidebar" aria-expanded="true" hidden>${icon('chevron')}</button>
+        </div>
+        <div class="plugin-sidebar" id="plugin-sidebar">${pluginLinks.join('')}</div>
+      </div>
       <p class="reader-error" role="alert" hidden>Could not load this guide. Select it again to retry.</p>
       <a href="/">← Back to Rivetin</a>
     </nav>
@@ -90,57 +110,73 @@ function topologyExample(icon) {
   </figure>`;
 }
 
-function issueDetails(extension) {
-  const { builds, title, checks } = troubleshooting[extension.key];
-  const versions = builds ?? [extension.preview.version];
-  return `<div class="issue">
-    <div class="issue-version">
-      <span>${builds ? 'Development build' : 'Preview version'}</span>
-      ${versions.map(version=>`<code>${escape(version)}</code>`).join(' ')}
+function issueDetails({ key, preview }) {
+  const { builds, title, checks } = troubleshooting[key];
+  const versions = builds ?? [preview.version];
+  return `<details class="docs-details issue">
+    <summary>${escape(title[0])}</summary>
+    <div id="troubleshooting">
+      <div class="issue-version">
+        <span>${builds ? 'Development build' : 'Preview version'}</span>
+        ${versions.map(version=>`<code>${escape(version)}</code>`).join(' ')}
+      </div>
+      ${checks.map(([text])=>`<p>${escape(text)}</p>`).join('')}
     </div>
-    <h3>${escape(title[0])}</h3>
-    ${checks.map(([text])=>`<p>${escape(text)}</p>`).join('')}
-  </div>`;
+  </details>`;
 }
 
-function troubleshootingIndex(extensions, icon) {
-  // The older catalog has Automated Inspection. Cluster Health has its own
-  // development notes until the catalog supplies a dedicated plugin guide.
-  const health = extensionDefinitions.find(item=>item.key==='health');
-  const includeHealth = !extensions.some(item=>item.id===health.id);
-  const entries = includeHealth ? [...extensions, health] : extensions;
-  return `<section id="troubleshooting" tabindex="-1">
-    <span class="section-label">07 / Troubleshooting</span>
-    <h2>Troubleshooting by plugin</h2>
-    <p>Choose a symptom and check the plugin version before following the steps.</p>
-    <ul class="issue-index">${entries.map(item=>{
-      const issue = troubleshooting[item.key];
-      const href = includeHealth && item.id===health.id
-        ? '/guide.html#troubleshooting-health' : `/${pluginGuidePath(item)}#troubleshooting`;
-      return `<li><a href="${href}">
-        ${icon(item.icon)}
-        <span><strong>${escape(item.name)}</strong>${issue.builds ? '<small>Development build</small>' : ''}
-          <span>${escape(issue.title[0])}</span></span>
-        ${icon('arrow')}
-      </a></li>`;
-    }).join('')}</ul>
-    ${includeHealth ? `<div id="troubleshooting-health" tabindex="-1">
-      <h2>${escape(health.name)}</h2>${issueDetails(health)}
-      <a class="text-link" href="/guide.html#cluster-health">Development status ${icon('arrow')}</a>
-    </div>` : ''}
-  </section>`;
+const guideUpdates = {
+  health: {
+    anchor:'cluster-health',
+    notes:[
+      "On the Inspections tab, Latest inspection shows when the last completed task was created, even if it failed. A complete report calculates the pass rate from the checks performed. Manage schedules in the plugin center under Cluster Health.",
+      "For optional hardware readings, approve the commands and hosts for Cluster Health in SSH Channel 0.3.2-alpha.4 or later. ROOT can view the samples under Hardware. The samples do not affect the score.",
+      "Cluster Health has its own data volume. Before switching from Automated Inspection, back up the old schedule and history. Keep both schedulers stopped during migration and verify the next run before enabling the new one.",
+    ],
+  },
+  object: {
+    anchor:'object-storage',
+    notes:[
+      "Open Object Storage → Manage to configure bucket replication, assign policies to groups or work with S3 Tables inside the plugin. This requires ROOT or ADMIN, permission to operate the plugin and access to the service.",
+      "In plugin 0.1.0-alpha.52, use the grouped sidebar or the top menu on narrow screens. On the Running status page, Refresh also updates the VM status. Updating the r8 management extension alone preserves your RustFS configuration.",
+      "If event notifications are off, enable them in System settings before configuring a target.",
+      "Select a managed service and a node to compare resource use with deployment and transfer activity. The timeline covers operations the plugin observes. Direct traffic from external S3 clients is outside its scope.",
+    ],
+  },
+  rivia: {
+    anchor:'rivia-settings',
+    notes:[
+      "In development build 0.6.0-alpha.32, open General → Appearance and guidance in Rivia. The three cards take turns showing idle animations. Hover over a card to preview it. On wide screens, the 1:1 inset shows the actual size of the floating button.",
+      "Click a card or use the arrow keys to choose Mag-Lev Sprite, R-Orbital Core (default) or Cyber-Pet Pod. Select Save to apply the style. Rivia respects your system’s reduced motion setting.",
+    ],
+  },
+};
+
+function developmentLinks(extensions, icon) {
+  return Object.entries(guideUpdates).map(([key, {anchor}]) => {
+    const item = extensions.find(extension => extension.key === key);
+    if (!item) return '';
+    return `<li id="${anchor}"><a class="text-link" href="/${pluginGuidePath(item)}">${escape(item.name)} ${icon('arrow')}</a>
+      ${item.development ? `<code>${escape(item.development.version)}</code>` : ''}
+    </li>`;
+  }).join('');
 }
 
 export function pluginDocumentation({ extension, extensions, icon }) {
-  const { version, compatibility } = extension.preview;
-  const development = {inspection:'cluster-health', health:'cluster-health', object:'object-storage', rivia:'rivia-settings'}[extension.key];
+  const { version, compatibility } = extension.development ?? extension.preview;
+  const update = guideUpdates[extension.key];
+  const replacement = extension.key === 'inspection' && extensions.find(item => item.key === 'health');
   return reader({extensions, icon, selected:extension.id, article:`
-    <article class="docs-content plugin-content" data-page="/${pluginGuidePath(extension)}">
+    <article class="docs-content plugin-content" data-page="/${pluginGuidePath(extension)}" tabindex="-1">
       <span class="section-label">Plugin guides</span>
       <div class="plugin-heading">${icon(extension.icon)}<h1>${escape(extension.name)}</h1></div>
       <p class="docs-lead">${escape(extension.description)}</p>
+      ${replacement ? `<div class="docs-rule retired-guide">
+        <p>Automated Inspection has been retired. Use Cluster Health to schedule and review inspections.</p>
+        <a class="text-link" href="/${pluginGuidePath(replacement)}">${escape(replacement.name)} ${icon('arrow')}</a>
+      </div>` : ''}
       <dl class="extension-facts">
-        <div><dt>Preview version</dt><dd><code>${escape(version)}</code></dd></div>
+        <div><dt>${extension.development ? 'Development build' : 'Preview version'}</dt><dd><code>${escape(version)}</code></dd></div>
         <div><dt>Minimum Rivetin</dt><dd><code>${escape(compatibility.frameworkMinVersion)}</code></dd></div>
         <div><dt>CloudTower builds</dt><dd><code>${escape(compatibility.towerBuilds.join(', '))}</code></dd></div>
       </dl>
@@ -148,6 +184,7 @@ export function pluginDocumentation({ extension, extensions, icon }) {
         <h2>How to use it</h2>
         ${extension.key === 'topology' ? topologyExample(icon) : ''}
         <ol class="docs-steps">${extension.steps.map(step=>`<li>${escape(step)}</li>`).join('')}</ol>
+        ${update ? update.notes.map(text=>`<p>${escape(text)}</p>`).join('') : ''}
       </section>
       <section id="scope">
         <h2>Scope and limitations</h2>
@@ -155,16 +192,11 @@ export function pluginDocumentation({ extension, extensions, icon }) {
         ${extension.requirements ? `<p>${escape(extension.requirements)}</p>` : ''}
         ${extension.validation ? `<h2>Development status</h2><p>${escape(extension.validation)}</p>` : ''}
         ${extension.downloadNotice ? `<span class="download-notice">${escape(extension.downloadNotice)}</span>` : ''}
-      </section>
-      <section id="troubleshooting" tabindex="-1">
-        <span class="section-label">${escape(extension.name)}</span>
-        <h2>Troubleshooting</h2>
         ${issueDetails(extension)}
         <div class="hero-actions">
-          <a class="text-link" href="/guide.html#troubleshooting">Troubleshooting by plugin ${icon('arrow')}</a>
-          ${development ? `<a class="text-link" href="/guide.html#${development}">Development status ${icon('arrow')}</a>` : ''}
           <a class="text-link" href="/guide.html#extension-workflow">Manage extensions ${icon('arrow')}</a>
-          <a class="text-link" href="/#extension-${escape(extension.key)}">Back to plugin list ${icon('arrow')}</a>
+          <a class="text-link" href="/guide.html#plugin-guides">Browse plugin guides ${icon('arrow')}</a>
+          ${extension.developmentOnly ? '' : `<a class="text-link" href="/#extension-${escape(extension.key)}">Back to plugin list ${icon('arrow')}</a>`}
         </div>
       </section>
     </article>`});
@@ -179,7 +211,7 @@ export function documentation({ project, extensions, icon }) {
       <span class="section-label">Getting started</span>
       <h1 id="overview">Rivetin on CloudTower</h1>
       <p class="docs-lead">Rivetin is in internal development. Downloads are currently unavailable. Explore the plugin catalog to see features, versions and compatibility.</p>
-      <a class="text-link" href="/${pluginGuidePath(extensions[0])}">Browse plugin guides ${icon('arrow')}</a>
+      <a class="text-link" href="/guide.html#plugin-guides">Browse plugin guides ${icon('arrow')}</a>
       <div class="docs-notice"><span class="note-dot"></span><div>
         <strong>Internal test coverage</strong>
         <p>Rivetin <code>${escape(project.frameworkVersion)}</code> targets CloudTower 4.10.0. CloudTower 4.9.0 passed offline checks only.</p>
@@ -256,32 +288,12 @@ export function documentation({ project, extensions, icon }) {
           <strong>Pod status</strong>
           <p>In FW 0.4.4-alpha.24, ROOT users with platform management access can open Pod status in a backend plugin’s settings. Check readiness, CPU and memory trends, and recent redacted logs. Only the framework reads container logs.</p>
         </div>
-        <div class="docs-rule" id="cluster-health">
-          <strong>Cluster Health</strong>
-          <p>In a cluster, open All → Plugin extensions → Cluster Health. Star the entry to pin it as a tab. Compare live risks with past inspections and check when the next inspection will run.</p>
-          <p>In development build 0.1.0-alpha.8, Overview shows the current score and collection time. Explore the 24-hour, 7-day or 30-day trend to see past scores and data coverage. The gauge and findings stay current.</p>
-          <p>The findings list covers all dimensions by default. Select a dimension on the left to see its risks, recommended actions and metrics on the right. Select it again to clear the filter. Major faults can cap the score.</p>
-          <p>On the Inspections tab, Latest inspection shows when the last completed task was created, even if it failed. A complete report calculates the pass rate from the checks performed. Manage schedules in the plugin center under Cluster Health.</p>
-          <p>For optional hardware readings, approve the commands and hosts for Cluster Health in SSH Channel 0.3.2-alpha.4 or later. ROOT can view the samples under Hardware. The samples do not affect the score.</p>
-          <p>Cluster Health has its own data volume. Before switching from Automated Inspection, back up the old schedule and history. Keep both schedulers stopped during migration and verify the next run before enabling the new one.</p>
-        </div>
-        <div class="docs-rule" id="object-storage">
-          <strong>Object Storage</strong>
-          <p>Open Object Storage → Manage to configure bucket replication, assign policies to groups or work with S3 Tables inside the plugin. This requires ROOT or ADMIN, permission to operate the plugin and access to the service.</p>
-          <p>In plugin 0.1.0-alpha.52, use the grouped sidebar or the top menu on narrow screens. On the Running status page, Refresh also updates the VM status. Updating the r8 management extension alone preserves your RustFS configuration.</p>
-          <p>If event notifications are off, enable them in System settings before configuring a target.</p>
-          <p>Select a managed service and a node to compare resource use with deployment and transfer activity. The timeline covers operations the plugin observes. Direct traffic from external S3 clients is outside its scope.</p>
-        </div>
-        <div class="docs-rule" id="rivia-settings">
-          <strong>Rivia Assistant</strong>
-          <p>In development build 0.6.0-alpha.32, open General → Appearance and guidance in Rivia. The three cards take turns showing idle animations. Hover over a card to preview it. On wide screens, the 1:1 inset shows the actual size of the floating button.</p>
-          <p>Click a card or use the arrow keys to choose Mag-Lev Sprite, R-Orbital Core (default) or Cyber-Pet Pod. Select Save to apply the style. Rivia respects your system’s reduced motion setting.</p>
-        </div>
+        <ul class="guide-updates">${developmentLinks(extensions, icon)}</ul>
         <h3>Extensions</h3>
-        <p>The v4 preview lists <code data-catalog-v4-count>${extensions.length}</code> plugins.</p>
+        <p>The v4 preview lists <code data-catalog-v4-count>${project.extensions.length}</code> plugins.</p>
         <a class="text-link" href="/catalog/v4/plugins.json">View the v4 preview ${icon('external')}</a>
         <a class="text-link" href="/catalog/v4/release.json">View catalog metadata ${icon('external')}</a>
       </section>
-      ${troubleshootingIndex(extensions, icon)}
+      ${guideIndex(extensions, icon)}
     </article>`});
 }

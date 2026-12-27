@@ -23,6 +23,12 @@
 
 Rivetin is an independent extension platform for CloudTower. It brings host terminals, vCenter management and snapshot protection into the same workspace. This repository contains the website and the public catalog. The website opens in English. The language menu also offers Simplified Chinese, Japanese, French, German and Russian. The platform and plugin source code stays in the private project repository.
 
+## Plugin guides
+
+[Plugin guides](https://rivetin.dev/guide.html#plugin-guides) lists the current development plugins. Select a plugin for instructions, version requirements and troubleshooting. The sidebar and the directory use the same list. Catalog entries keep their own preview versions and links.
+
+Run `node scripts/guide-versions.mjs <Rivetin-Plugins>` against the plugin source directory to check the list. Add `--write` to refresh `src/guide-versions.json` after reviewing the visible plugins. Check the instructions and translations against each affected version before publishing. This command leaves the catalog and downloads untouched.
+
 ## Plugin developer guide
 
 The developer page serves English and Simplified Chinese. Other site languages display English without changing the site preference. Eight parts share 56 chapter IDs, 99 slots, examples and diagrams. Keep both chapter texts in `src/developer-guide.json` and `src/developer-en.json` aligned. The Chinese file defines chapter order, old section redirects and shared examples. The reader uses the same order on the overview, in the sidebar and for previous and next links.
