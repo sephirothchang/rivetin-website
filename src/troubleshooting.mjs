@@ -20,6 +20,7 @@ export const troubleshooting = {
     ]],
   },
   terminal: {
+    builds: ['0.2.2-alpha.5'],
     title: [
       'The terminal cannot open a session',
       '主机终端无法建立会话',
@@ -38,7 +39,7 @@ export const troubleshooting = {
     ]],
   },
   vcenter: {
-    builds: ['0.3.2-alpha.4', '0.3.2-alpha.5'],
+    builds: ['0.3.2-alpha.8', '0.3.2-alpha.4', '0.3.2-alpha.5'],
     title: [
       'Inventory looks outdated after a disconnect',
       '连接中断后仍显示旧库存',
@@ -198,7 +199,7 @@ export const troubleshooting = {
     ]],
   },
   object: {
-    builds: ['0.1.0-alpha.52'],
+    builds: ['0.1.0-alpha.54', '0.1.0-alpha.52'],
     title: [
       'The VM status looks stale',
       '运行状态页的虚拟机信息没有更新',
@@ -253,13 +254,14 @@ export const troubleshooting = {
     ]],
   },
   backup: {
+    builds: ['0.2.0-alpha.35'],
     title: [
-      'The recovery VM is unreachable without CloudTower',
-      '离开 CloudTower 后无法访问恢复虚拟机',
-      'CloudTower を経由せずに復旧用 VM に接続できない',
-      'La VM de restauration est inaccessible hors de CloudTower',
-      'Die Wiederherstellungs-VM ist ohne CloudTower nicht erreichbar',
-      'ВМ восстановления недоступна без CloudTower',
+      "Console upgrade, recovery VM access and online backup",
+      "控制台升级、恢复机访问与在线备份",
+      "コンソールのアップグレード、復旧用 VM へのアクセス、オンラインバックアップ",
+      "Mise à niveau de la console, accès à la VM de restauration et sauvegarde en ligne",
+      "Konsolenupgrade, Zugriff auf die Wiederherstellungs-VM und Online-Sicherung",
+      "Обновление консоли, доступ к ВМ восстановления и резервное копирование онлайн",
     ],
     checks: [[
       'Hold the export. In the isolated test environment, verify the recovery VM address, independent sign-in and access to the backup destination. Export pauses CloudTower services. Schedule a maintenance window only after these checks pass.',
@@ -268,10 +270,45 @@ export const troubleshooting = {
       'Différez l’export. Dans l’environnement de test isolé, vérifiez l’adresse de la VM de restauration, la connexion indépendante et l’accès à la destination. L’export suspend les services CloudTower. Prévoyez la maintenance après ces vérifications.',
       'Verschieben Sie den Export. Prüfen Sie in der isolierten Testumgebung die Adresse der Wiederherstellungs-VM, die unabhängige Anmeldung und den Zugriff auf das Sicherungsziel. Der Export unterbricht die CloudTower-Dienste. Planen Sie die Wartung erst nach erfolgreicher Prüfung.',
       'Отложите экспорт. В изолированной тестовой среде проверьте адрес ВМ восстановления, возможность отдельного входа и доступ к хранилищу копий. Экспорт приостанавливает службы CloudTower. Назначайте окно обслуживания только после этих проверок.',
+    ], [
+      'If platformAvailable=false, check the registration even if blockers is empty. Use recovery register only after confirming that the record is missing and the installation, host and media match. If the check fails or records conflict, stop and keep the existing records. Run preflight again after registration.',
+      '如果 platformAvailable=false，即使 blockers 为空也要先只读核对登记。仅在确认登记缺失且安装记录、主机身份和安装包均匹配时，使用 recovery register 单独登记。读取失败或记录冲突时请停止并保留原记录。登记后重新预检。',
+      'platformAvailable=false の場合は、blockers が空でも登録内容を変更せずに確認します。登録が存在せず、インストール記録、ホスト、メディアがすべて一致する場合に限り、recovery register で登録します。読み取りに失敗した場合や記録が矛盾する場合は、記録を保持して中止します。登録後に事前チェックを再実行します。',
+      'Si platformAvailable=false, consultez l’enregistrement même si blockers est vide. Utilisez recovery register uniquement après avoir confirmé que l’enregistrement est absent et que l’installation, l’hôte et les supports correspondent. En cas d’échec de lecture ou de conflit, arrêtez-vous et conservez les enregistrements. Relancez le contrôle préalable après l’enregistrement.',
+      'Prüfen Sie bei platformAvailable=false die Registrierung auch dann, wenn blockers leer ist. Verwenden Sie recovery register nur, wenn der Eintrag nachweislich fehlt und Installation, Host und Medien übereinstimmen. Bei Lesefehlern oder Konflikten brechen Sie ab und behalten die Einträge bei. Wiederholen Sie nach der Registrierung die Vorprüfung.',
+      'При platformAvailable=false проверьте регистрацию, даже если список blockers пуст. Используйте recovery register только при подтверждённом отсутствии записи и совпадении данных установки, узла и носителей. При ошибке чтения или конфликте остановитесь и сохраните записи. После регистрации повторите предварительную проверку.',
+    ], [
+      "Some plugins may still be starting after core services return. Check each service under the original job ID. Resolve any issues and resume that job without starting another restore. Confirm completion only when all services are ready.",
+      "核心服务已交还时，部分插件可能仍在启动。请按原作业号查看各服务进度，核对待重试原因后接续，不要重复恢复。所有服务就绪后再确认完成。",
+      "主要サービスが復帰しても、一部のプラグインは起動中の場合があります。元のジョブ ID で各サービスの進捗を確認し、問題を解消してから同じジョブを再開します。復元をやり直さず、すべてのサービスが使用可能になってから完了を確認してください。",
+      "Certains plugins peuvent encore démarrer après le retour des services principaux. Consultez la progression de chaque service avec l’identifiant de la tâche initiale. Corrigez les problèmes et reprenez cette tâche sans relancer la restauration. Attendez que tous les services soient prêts avant de confirmer la fin.",
+      "Wenn die Kerndienste wieder verfügbar sind, starten manche Plugins möglicherweise noch. Prüfen Sie den Fortschritt jedes Dienstes anhand der ursprünglichen Auftrags-ID. Beheben Sie die Probleme und setzen Sie denselben Auftrag fort, ohne die Wiederherstellung neu zu starten. Bestätigen Sie den Abschluss erst, wenn alle Dienste bereit sind.",
+      "После возобновления работы основных служб некоторые плагины могут ещё запускаться. Проверьте состояние каждой службы по исходному идентификатору задания. Устраните проблемы и продолжите то же задание, не запуская восстановление заново. Подтвердите завершение, когда все службы будут готовы.",
+    ], [
+      "If a transfer stops, check pairing and the amount received under the original job ID. During verification or temporary unavailability, only check the status. Never change the offset or resend data manually.",
+      "传输中断时，先按原号核对配对和接收进度。校验中或暂时无法访问时只查询，切勿手工修改偏移或重发。",
+      "転送が中断した場合は、元のジョブ ID でペアリングと受信済みのデータ量を確認します。検証中や一時的に利用できない場合は、状態の確認だけを行います。手動でオフセットを変更したり、再送信したりしないでください。",
+      "Si le transfert s’interrompt, vérifiez l’appairage et le volume reçu avec l’identifiant de la tâche initiale. Pendant la vérification ou en cas d’indisponibilité temporaire, consultez uniquement l’état. Ne modifiez jamais la position de reprise et ne renvoyez pas les données manuellement.",
+      "Bei einer Unterbrechung prüfen Sie die Kopplung und die empfangene Datenmenge anhand der ursprünglichen Auftrags-ID. Während der Prüfung oder bei vorübergehender Nichtverfügbarkeit fragen Sie nur den Status ab. Ändern Sie den Offset nicht und senden Sie die Daten nicht manuell erneut.",
+      "Если передача прервалась, проверьте сопряжение и объём полученных данных по исходному идентификатору задания. Во время проверки или при временной недоступности запрашивайте только состояние. Не меняйте смещение и не отправляйте данные повторно вручную.",
+    ], [
+      "Check the upgrade status using the original operation ID. During verification, only HTTPS health checks are available. If the bound controller does not confirm within 90 seconds, the guest attempts to restore the old program. After confirmation, if normal service is uncertain, keep the record and check the service and new writes manually. Do not resubmit a pending, failed or uncertain request.",
+      "请按原操作号查询升级状态。验证期间只开放 HTTPS 健康检查。若 90 秒内未收到绑定控制端的确认，来宾会尝试恢复旧程序。确认放行业务后若无法核实服务状态，请保留记录，人工核对服务和新增写入。确认中、失败或结果不明时都不要重发。",
+      "元の操作 ID でアップグレードの状態を確認します。検証中に利用できるのは HTTPS ヘルスチェックのみです。登録した管理側から 90 秒以内に確認が届かない場合、ゲストは旧プログラムへの復帰を試みます。確認後に通常サービスの状態が不明な場合は記録を保持し、サービスと新たな書き込みを手動で確認します。確認中、失敗、結果不明の要求は再送しないでください。",
+      "Vérifiez l’état de la mise à niveau avec l’identifiant de l’opération initiale. Pendant la vérification, seuls les contrôles d’état HTTPS sont disponibles. Sans confirmation du contrôleur associé sous 90 secondes, la VM tente de rétablir le programme précédent. Après confirmation, si la reprise du service reste incertaine, conservez la trace et vérifiez manuellement le service et les nouvelles écritures. Ne renvoyez aucune demande en attente, en échec ou de résultat incertain.",
+      "Prüfen Sie den Status des Upgrades mit der ursprünglichen Vorgangs-ID. Während der Prüfung sind nur HTTPS-Zustandsprüfungen möglich. Bleibt die Bestätigung des gebundenen Controllers 90 Sekunden lang aus, versucht das Gastsystem, die alte Programmversion wiederherzustellen. Ist der Dienst nach der Freigabe nicht eindeutig funktionsfähig, behalten Sie den Eintrag und prüfen Sie Dienst und neue Schreibvorgänge manuell. Senden Sie ausstehende, fehlgeschlagene oder ungeklärte Anfragen nicht erneut.",
+      "Проверьте статус обновления по исходному идентификатору операции. Во время проверки доступны только проверки работоспособности по HTTPS. Если привязанный контроллер не подтвердит обновление за 90 секунд, гостевая система попытается вернуть прежнюю программу. Если после подтверждения состояние службы неясно, сохраните запись и вручную проверьте службу и новые записи данных. Не отправляйте запрос повторно, если он ожидает подтверждения, завершился ошибкой или результат неизвестен.",
+    ], [
+      "Once the operation is complete and the original VM is healthy, verify the version, certificate, sign-in, storage, settings and history. Test a new backup. After rollback, check the previous service and its data. Do not clear the receipt or downgrade the plugin alone.",
+      "仅在原操作完成且原机健康后，核对版本、证书、登录、存储、配置和历史记录，再验证一份新备份。若已回退，请核对原服务和数据。不要清除回执或单独降级插件。",
+      "元の操作が完了し、元の VM が正常になったら、バージョン、証明書、ログイン、ストレージ、設定、履歴を確認し、新しいバックアップを検証します。ロールバックした場合は以前のサービスとデータを確認します。操作記録を削除したり、プラグインだけをダウングレードしたりしないでください。",
+      "Une fois l’opération terminée et la VM d’origine opérationnelle, vérifiez la version, le certificat, la connexion, le stockage, la configuration et l’historique. Testez une nouvelle sauvegarde. En cas de retour en arrière, vérifiez le service précédent et ses données. Ne supprimez pas le reçu et ne rétrogradez pas le plugin seul.",
+      "Prüfen Sie nach Abschluss des Vorgangs bei intakter ursprünglicher VM die Version, das Zertifikat, die Anmeldung, den Speicher, die Einstellungen und den Verlauf. Testen Sie eine neue Sicherung. Prüfen Sie nach einem Rollback den vorherigen Dienst und seine Daten. Löschen Sie den Beleg nicht und setzen Sie das Plugin nicht allein zurück.",
+      "После завершения операции и проверки работоспособности исходной ВМ сверьте версию, сертификат, вход, хранилище, настройки и историю. Проверьте новую резервную копию. После отката проверьте прежнюю службу и её данные. Не удаляйте подтверждение операции и не понижайте версию одного лишь плагина.",
     ]],
   },
   rivia: {
-    builds: ['0.6.0-alpha.32'],
+    builds: ['0.6.0-alpha.33', '0.6.0-alpha.32'],
     title: [
       'Rivia’s previews are still or the style did not change',
       '形象预览不动，或小维仍是原来的样子',
@@ -297,7 +334,7 @@ export const troubleshooting = {
     ]],
   },
   health: {
-    builds: ['0.1.0-alpha.8'],
+    builds: ['0.1.0-alpha.11', '0.1.0-alpha.8'],
     title: [
       'A dash appears for the score or risk count',
       '健康分或风险数显示为「—」',

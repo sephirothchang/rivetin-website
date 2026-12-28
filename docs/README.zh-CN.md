@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml"><img src="https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml/badge.svg?branch=main" alt="官网部署"></a>
-  <img src="https://img.shields.io/badge/CloudTower-4.9.0%20%7C%204.10.0-536d82?style=flat-square" alt="声明支持的 CloudTower 版本: 4.9.0, 4.10.0">
+  <img src="https://img.shields.io/badge/Rivetin_0.4.4_dev-CloudTower_4.10.0-536d82?style=flat-square" alt="Rivetin 0.4.4 开发版适用于 CloudTower 4.10.0">
   <img src="https://img.shields.io/badge/Framework_API-1-536d82?style=flat-square" alt="框架 API 1">
 </p>
 
@@ -24,6 +24,8 @@
 Rivetin 是面向 CloudTower 的独立扩展平台，将主机终端、vCenter 纳管和快照保护集成到同一个工作区。本仓库保存官网和公开清单。官网默认使用英语，可在右上角的语言菜单中切换为简体中文、日语、法语、德语或俄语。平台及插件源码由私有主仓库管理。
 
 ## 插件指南
+
+从 Rivetin 0.4.4 起仅正式支持 CloudTower 4.10。当前开发版新装和升级要求精确匹配 4.10.0。保留已有 4.9 实例、原工具、操作记录和备份。按旧版工具支持的功能诊断和导出配置，另行备份业务数据卷。回退前按原记录核验对应版本的可信包。完全卸载会永久删除平台配置和数据。指南目录仅列出声明支持 4.10.0 的开发包，历史指南仍可通过原链接查看。市场目录保留原预览数据。
 
 [插件指南](https://rivetin.dev/guide.html#plugin-guides)列出当前开发版插件。选择插件后可查看使用方法、版本要求和故障排除。侧栏与正文目录共用一份清单。插件市场单独保留预览版本和对应链接。
 

@@ -116,7 +116,7 @@ test('both languages show preview versions and metadata without distributing pac
   assert.ok(index);
   for (const item of guideExtensions) {
     const url = 'docs/plugins/'+item.id.replace(/^rivetin-/u,'')+'.html';
-    assert.equal(index.includes('href="/'+url+'"'),Boolean(item.development),item.id);
+    assert.equal(index.includes('href="/'+url+'"'),item.development?.compatibility.towerBuilds.includes('4.10.0') === true,item.id);
     assert.ok(pages[url].includes('<h1>'+item.name+'</h1>'),item.id);
     if (item.development) assert.ok(pages[url].includes('<code>'+item.development.version+'</code>'),item.id);
     assert.equal(home.includes('href="/'+url+'"'),!item.developmentOnly,item.id);
@@ -125,6 +125,9 @@ test('both languages show preview versions and metadata without distributing pac
     assert.doesNotMatch(page,/[A-Z]:[\\/]|\.local[\\/]|\.private\.json|scopeId|hostId=|\.rivetin\.json/u);
   }
   assert.match(guide,/4\.9\.0 passed offline checks only/u);
+  assert.ok(guide.includes('fresh installs, repairs and upgrades require CloudTower 4.10.0'));
+  assert.ok(chineseHtml(guide).includes('4.10.0 上新装、修复或升级'));
+  assert.ok(chineseHtml(guide).includes('使用 CloudTower 4.9 时，请保留已有安装'));
   assert.match(guide,/targets CloudTower 4\.10\.0/u);
   assert.ok(guide.includes('Rivetin/installer/CLI/rust/build.sh'));
   assert.ok(guide.includes('--ssh-hostkey') && guide.includes('--verify-tls'));

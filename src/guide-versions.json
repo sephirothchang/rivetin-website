@@ -1,17 +1,17 @@
 {
-  "rivetin-cloudtower-backup": {"version":"0.2.0-alpha.16","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.10.0"]}},
+  "rivetin-cloudtower-backup": {"version":"0.2.0-alpha.35","compatibility":{"frameworkMinVersion":"0.4.4-alpha.42","towerBuilds":["4.10.0"]}},
   "rivetin-context-menu": {"version":"0.8.0-alpha.15","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.9.0","4.10.0"]}},
   "rivetin-dark-mode": {"version":"0.2.2-alpha.1","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.9.0","4.10.0"]}},
   "rivetin-disk-smart-info": {"version":"0.3.2-alpha.3","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.9.0","4.10.0"]}},
-  "rivetin-host-terminal": {"version":"0.2.2-alpha.3","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.9.0","4.10.0"]}},
+  "rivetin-host-terminal": {"version":"0.2.2-alpha.5","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.9.0","4.10.0"]}},
   "rivetin-ipmi-redirection": {"version":"0.2.2-alpha.5","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.9.0","4.10.0"]}},
   "rivetin-network-topology": {"version":"0.2.2-alpha.5","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.9.0","4.10.0"]}},
-  "rivetin-object-storage": {"version":"0.1.0-alpha.52","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.10.0"]}},
+  "rivetin-object-storage": {"version":"0.1.0-alpha.54","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.10.0"]}},
   "rivetin-ransomware-protection": {"version":"0.2.2-alpha.4","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.9.0","4.10.0"]}},
   "rivetin-security-policy-converter": {"version":"0.1.9-alpha.3","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.9.0"]}},
-  "rivetin-skyline-health": {"version":"0.1.0-alpha.8","compatibility":{"frameworkMinVersion":"0.4.4-alpha.16","towerBuilds":["4.10.0"]}},
+  "rivetin-skyline-health": {"version":"0.1.0-alpha.11","compatibility":{"frameworkMinVersion":"0.4.4-alpha.16","towerBuilds":["4.9.0","4.10.0"]}},
   "rivetin-smtx-lab-toolbox": {"version":"0.1.0-alpha.34","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.9.0","4.10.0"]}},
   "rivetin-ssh-channel": {"version":"0.3.2-alpha.4","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.9.0","4.10.0"]}},
-  "rivetin-vcenter-manager": {"version":"0.3.2-alpha.5","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.9.0","4.10.0"]}},
-  "rivetin-virtual-infrastructure-assistant": {"version":"0.6.0-alpha.32","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.10.0"]}}
+  "rivetin-vcenter-manager": {"version":"0.3.2-alpha.8","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.10.0"]}},
+  "rivetin-virtual-infrastructure-assistant": {"version":"0.6.0-alpha.33","compatibility":{"frameworkMinVersion":"0.4.3-rc.1","towerBuilds":["4.9.0","4.10.0"]}}
 }

@@ -286,8 +286,14 @@ for(const extension of project.extensions) {
   assert.doesNotMatch(dialog,/<a\b[^>]*\sdownload[\s=>]/iu);
   assert.ok(homepage.includes('<code>v' + extension.version + '</code>'));
 }
-const currentGuides = guideCopy.filter(({id})=>Object.hasOwn(guideVersions,id)).map(({id})=>guidePath(id));
-assert.equal(currentGuides.length,Object.keys(guideVersions).length);
+const currentGuide = id => guideVersions[id]?.compatibility.towerBuilds.includes('4.10.0') === true;
+const currentGuides = guideCopy.filter(({id})=>currentGuide(id)).map(({id})=>guidePath(id));
+assert.equal(currentGuides.length,Object.keys(guideVersions).filter(currentGuide).length);
+assert.ok(!currentGuides.includes(guidePath('rivetin-security-policy-converter')));
+assert.ok(homepage.includes('Rivetin 0.4.4 is in development.'));
+const legacyDialog=homepage.match(/<dialog [^>]*id="detail-policy"[\s\S]*?<\/dialog>/u)?.[0];
+assert.equal(Boolean(legacyDialog),project.extensions.some(item=>item.id==='rivetin-security-policy-converter'));
+if (legacyDialog) assert.ok(legacyDialog.includes('This package is for earlier installations only.'));
 function guideLinks(fragment) {
   return [...fragment.matchAll(/href="\/(docs\/plugins\/[^"#]+\.html)"/gu)].map(match=>match[1]);
 }
@@ -302,9 +308,15 @@ for (const page of ['guide.html',...pluginPages]) {
 for (const copy of guideCopy) {
   const page = guidePath(copy.id);
   const pluginHtml = documents.get(page);
-  const {version,compatibility} = guideVersions[copy.id] ?? project.extensions.find(item=>item.id===copy.id);
+  const current = project.extensions.find(item=>item.id===copy.id);
+  const {version,compatibility} = guideVersions[copy.id] ?? current ?? copy.preview;
+  assert.equal(pluginHtml.includes('href="/#extension-'+copy.key+'"'), Boolean(current),page+' catalog link');
   assert.ok(pluginHtml.includes('<h1>'+copy.name+'</h1>'));
-  if (guideVersions[copy.id]) assert.ok(pluginHtml.includes('href="/'+page+'" aria-current="page"'),page);
+  assert.equal(pluginHtml.includes('href="/'+page+'" aria-current="page"'),currentGuide(copy.id),page);
+  assert.equal(pluginHtml.includes('class="legacy-build"'),!compatibility.towerBuilds.includes('4.10.0'),page);
+  if (currentGuide(copy.id) && compatibility.towerBuilds.length > 1) {
+    assert.ok(pluginHtml.includes('Rivetin 0.4.4 currently requires CloudTower 4.10.0'),page);
+  }
   const facts = pluginHtml.match(/<dl class="extension-facts">[\s\S]*?<\/dl>/u)?.[0];
   for (const value of [version,compatibility.frameworkMinVersion,compatibility.towerBuilds.join(', ')]) {
     assert.ok(facts?.includes('<code>'+value+'</code>'),page+' must show '+value);
@@ -328,8 +340,14 @@ assert.equal(project.publicInstallerAvailable, false);
 assert.equal(project.candidateRelease.currentDeployment,project.candidateRelease.status==='preview'?'test-environment':'unverified');
 assert.ok(['preview','private','rehearsal'].includes(project.candidateRelease.status));
 assert.ok(guide.includes('Downloads are currently unavailable.'));
-assert.ok(guide.includes('targets CloudTower 4.10.0'));
-assert.ok(guide.includes('CloudTower 4.9.0 passed offline checks only'));
+assert.ok(guide.includes('fresh installs, repairs and upgrades require CloudTower 4.10.0'));
+assert.ok(guide.includes('On CloudTower 4.9, keep the existing installation'));
+assert.ok(guide.includes('--tower-build 4.10.0'));
+assert.doesNotMatch(guide,/--tower-build 4\.9|For CloudTower <code>4\.9\.0<\/code>, replace/u);
+for (const {pages} of [handbook,handbook.en]) {
+  assert.ok(pages.contribute.includes('<code>4.10.0</code>'));
+  assert.ok(pages.contribute.includes('<code>towerBuilds</code>'));
+}
 assert.ok(guide.includes('Rivetin/installer/CLI/rust/build.sh'));
 for (const html of [homepage, guide]) {
   assert.doesNotMatch(html,/0\.2\.6|\.rivetin\.json|rivetin-linux-amd64/iu);

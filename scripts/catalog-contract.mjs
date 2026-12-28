@@ -1,3 +1,4 @@
+import { validLicense, validLicenseFile } from './license.mjs';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { MAX_LEGACY_PACKAGE_BYTES, MAX_STANDARD_PACKAGE_BYTES } from './package-limits.mjs';
@@ -62,7 +63,7 @@ export function validateCatalog(value){
   if(!exact(value,['schemaVersion','plugins'])||value.schemaVersion!==3||!Array.isArray(value.plugins)||value.plugins.length>500)fail('CATALOG_V3_REQUIRED');
   const seen=new Set();
   for(const item of value.plugins){
-    if(!exact(item,fields)||!validId(item.id)||!validVersion(item.version)||item.frameworkApi!==1||!['draft','published'].includes(item.status)||!localized(item.name,120)||!localized(item.description,500)||!text(item.author,120)||item.license!=='MIT'||!Array.isArray(item.permissions)||item.permissions.length>20||new Set(item.permissions).size!==item.permissions.length||item.permissions.some(p=>typeof p!=='string'||p.length>100||!/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u.test(p)))fail('CATALOG_ENTRY_INVALID');
+    if(!exact(item,fields)||!validId(item.id)||!validVersion(item.version)||item.frameworkApi!==1||!['draft','published'].includes(item.status)||!localized(item.name,120)||!localized(item.description,500)||!text(item.author,120)||!validLicense(item.license)||!Array.isArray(item.permissions)||item.permissions.length>20||new Set(item.permissions).size!==item.permissions.length||item.permissions.some(p=>typeof p!=='string'||p.length>100||!/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u.test(p)))fail('CATALOG_ENTRY_INVALID');
     compatibility(item.compatibility);
     if(seen.has(item.id))fail('CATALOG_DUPLICATE_ID');seen.add(item.id);
     if(item.status==='published'?(item.downloadPath!==packagePath(item.id,item.version)||!validHash(item.sha256)||!item.compatibility.towerBuilds?.length):(item.downloadPath!==null||item.sha256!==null))fail('CATALOG_PUBLICATION_INVALID');
@@ -88,6 +89,7 @@ export function validatePackage(raw,expected,validateEntry=validateCatalog){
   for(const file of value.files){
     if(!exact(file,['path','data','sha256'])||!safeEmbeddedPath(file.path)||!/^(web\/.*\.(js|css|json)|LICENSE)$/u.test(file.path)||seen.has(file.path.toLowerCase())||typeof file.data!=='string'||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u.test(file.data)||!validHash(file.sha256))fail('CATALOG_PACKAGE_FILE_INVALID');
     seen.add(file.path.toLowerCase());const content=Buffer.from(file.data,'base64');total+=content.length;
+    if(file.path==='LICENSE'&&!validLicenseFile(content))fail('CATALOG_PACKAGE_FILE_INVALID');
     if(total>10*1024*1024||sha256(content)!==file.sha256)fail('CATALOG_PACKAGE_INTEGRITY_FAILED');
   }
   if(!seen.has('license')||!seen.has(manifest.frontend.entry.toLowerCase()))fail('CATALOG_PACKAGE_ENTRY_MISSING');

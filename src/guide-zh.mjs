@@ -49,7 +49,7 @@ export const guideMessages = {
 
   '01 / Compatibility': '01 / 兼容性',
   'Check the target server': '核对目标服务器',
-  'This bundle targets Linux AMD64 servers running CloudTower 4.10.0 or 4.9.0. Check the exact version, arrange a maintenance window and confirm you have CloudTower administrator and SSH access.': '本平台包适用于运行 CloudTower 4.10.0 或 4.9.0 的 Linux AMD64 服务器。请核对完整版本号，安排维护窗口，并确认具备 CloudTower 管理员权限和 SSH 访问权限。',
+  'For the Rivetin 0.4.4 development build, fresh installs, repairs and upgrades require CloudTower 4.10.0 on Linux AMD64. Stop if the server reports another build or its version is unknown.': 'Rivetin 0.4.4 开发版仅支持在 Linux AMD64 的 CloudTower 4.10.0 上新装、修复或升级。服务器版本不符或无法确认时，请停止操作。',
   'For an existing installation, back up plugin data separately before maintenance. Keep the previous installer, platform bundle and recovery files together.': '如已安装 Rivetin，请在维护前单独备份插件数据，并将原安装器、平台包和恢复文件一并保留。',
   'Review backup and recovery': '查看备份和恢复说明',
 
@@ -102,7 +102,7 @@ export const guideRichMessages = {
   'Rivetin {0} was upgraded and checked on CloudTower 4.10.0 in a test environment. CloudTower 4.9.0 passed offline checks only. The macOS installer was cross-compiled and has not been run on a Mac.': 'Rivetin {0} 已在 CloudTower 4.10.0 测试环境中完成升级和运行检查。CloudTower 4.9.0 仅通过离线校验。macOS 安装器已交叉编译，尚未在 Mac 上实测。',
   'Put the installer, {0} and its checksum file {1} in one private, writable folder. Keep the original names and leave the archive intact.': '将安装器、{0} 及其校验文件 {1} 放入同一个可写且访问受限的文件夹。请保留原文件名，无需解压。',
   'Once the hashes match, run {0} to make the installer executable.': '确认摘要一致后，执行 {0} 为安装器添加执行权限。',
-  'For CloudTower {0}, replace {1} in the command. This check validates all bundled plugins for a fresh install without contacting the server.': '如使用 CloudTower {0}，请替换命令中的 {1}。此命令按全新安装场景校验包内全部插件，不连接服务器。',
+  'This offline check tests the bundle against {0} without contacting the server. Confirm the actual server version separately before you continue.': '此命令按 {0} 离线校验平台包，不连接服务器。继续操作前请另行核实服务器的实际版本。',
   'Confirm the server identity through a trusted channel. By default the installer accepts self-signed certificates. Use {0} to require a trusted certificate and {1} with the verified SSH fingerprint to pin the host key.': '请通过可信渠道核对服务器身份。安装器默认允许自签名证书。可添加 {0} 强制校验 HTTPS 证书，并通过 {1} 指定已核实的 SSH 主机密钥指纹。',
   'Check the operation status before retrying. Retain the original bundle, checksum and {0} folder. Use {1} with the original operation record and bundle when instructed. Protect the folder because backups can contain credentials.': '重试前请先核对原操作的状态，保留原平台包、校验文件和 {0} 目录。按提示使用 {1} 参数、原操作记录和原包继续执行。备份可能包含凭据，请妥善保护该目录。',
   'The v4 preview lists {0} plugins.': 'v4 清单预览包含 {0} 个插件。',

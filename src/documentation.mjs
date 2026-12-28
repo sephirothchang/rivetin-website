@@ -56,7 +56,15 @@ const topics = [
 
 // Retired plugins keep their published URLs and catalog entries, but the
 // sidebar and the directory both describe the current set of plugins.
-const activeGuides = extensions => extensions.filter(item => item.development);
+const targetBuild = '4.10.0';
+export const listsTarget = compatibility => compatibility.towerBuilds.includes(targetBuild);
+const activeGuides = extensions => extensions.filter(item => item.development && listsTarget(item.development.compatibility));
+
+// The displayed version and build list always come from the original package.
+export function buildNotice({ towerBuilds }) {
+  if (!towerBuilds.includes(targetBuild)) return '<p class="legacy-build">This package is for earlier installations only. It cannot be installed or upgraded on CloudTower 4.10.0.</p>';
+  return towerBuilds.length > 1 ? '<p>The package lists several builds. Rivetin 0.4.4 currently requires CloudTower 4.10.0 for installation and upgrades.</p>' : '';
+}
 
 function guideIndex(extensions, icon) {
   return `<section id="plugin-guides" tabindex="-1">
@@ -126,6 +134,29 @@ function issueDetails({ key, preview }) {
 }
 
 const guideUpdates = {
+  terminal: {
+    anchor:'terminal-downloads',
+    notes:[
+      "With direct file access in the browser, Host Terminal 0.2.2-alpha.5 saves download progress every 4 MiB. After a refresh, select the original partial file. If the size or contents differ, the download stops at the saved position. Restore the partial file or start a new download to a different file.",
+    ],
+  },
+  backup: {
+    anchor:'cloudtower-backup',
+    notes:[
+      "Use CloudTower Backup 0.2.0-alpha.35 only in an isolated test environment with a single CloudTower 4.10.0 node. For a new deployment, install console 0.2.0-alpha.27 separately. Upgrading the plugin keeps the existing console and data disk.",
+      "A CloudTower backup alone may omit Rivetin data volumes. To restore a combined backup, rebuild and verify CloudTower first, then restore Rivetin.",
+      "For a combined recovery on an empty site, match the CLI and recovery media to the recovery point. For framework 0.4.4-alpha.42, use CLI 0.4.4-alpha.32. For framework 0.4.4-alpha.41, use CLI 0.4.4-alpha.31. For framework 0.4.4-alpha.40, use CLI 0.4.4-alpha.29. For framework 0.4.4-alpha.39, use CLI 0.4.4-alpha.28. For framework 0.4.4-alpha.38, use CLI 0.4.4-alpha.27. For framework 0.4.4-alpha.37, use CLI 0.4.4-alpha.26. For framework 0.4.4-alpha.36, use CLI 0.4.4-alpha.25. For framework 0.4.4-alpha.35, use CLI 0.4.4-alpha.24. For framework 0.4.4-alpha.33, use CLI 0.4.4-alpha.22. For framework 0.4.4-alpha.32, keep CLI 0.4.4-alpha.21 and the original media. To migrate installed Backup 0.2.0-alpha.31, 0.2.0-alpha.32, 0.2.0-alpha.33 or 0.2.0-alpha.34 to 0.2.0-alpha.35 on a clean target, keep the original proof. Place the target BACKUP-PROOF.json next to CLI-PROOF.json and use the signed target ZIP. Pair again and review permissions. Old jobs stay inactive. An uninstalled plugin stays uninstalled. After a native rebuild on the same installation, retain the original software and signed media. Isolate the old host and preview the combined recovery point. Confirm the native task, current authorization and absence of newer jobs or revocations before each step. Use REPLACE to restore Rivetin and OPEN to allow writes, each followed by the original management address. If the result is uncertain, check the original job. Retry only the Rivetin step after a confirmed rollback. Review requiresRebind before enabling plugins. VA preflight alone cannot confirm framework registration. Within 30 minutes of preparation, preview the same recovery point on the same target. Review the preview before confirming the restore.",
+      "The console shows whether the installer verified the backup source during preparation (sourceRegistered). An unconfirmed registration may indicate a read error. Unknown means there is no matching receipt, including when only a preview was available. Check the original restore job separately.",
+      "After recovery, verify the site identity and service health. As an administrator, run GET /api/rivetin/v1/recovery/preflight. Once online backup is available, create a new online backup, download it and check it offline with verify-backup.",
+    ],
+  },
+  vcenter: {
+    anchor:'vcenter-options',
+    notes:[
+      "In 0.3.2-alpha.8, enter a nonempty value when adding, editing or renaming an advanced option. Leave existing empty values unchanged or select Remove to delete an option.",
+      "For an older request that added an empty value, check the original task. If it succeeded but two complete checks of the same updated configuration confirm the key is missing, the plugin marks the change as not applied and releases the lock. Incomplete results stay pending. Check other changes before submitting anything else.",
+    ],
+  },
   health: {
     anchor:'cluster-health',
     notes:[
@@ -138,7 +169,8 @@ const guideUpdates = {
     anchor:'object-storage',
     notes:[
       "Open Object Storage → Manage to configure bucket replication, assign policies to groups or work with S3 Tables inside the plugin. This requires ROOT or ADMIN, permission to operate the plugin and access to the service.",
-      "In plugin 0.1.0-alpha.52, use the grouped sidebar or the top menu on narrow screens. On the Running status page, Refresh also updates the VM status. Updating the r8 management extension alone preserves your RustFS configuration.",
+      "For a new deployment, use service package 1.0.0-alpha.21. Upgrading the plugin leaves the management extension on existing nodes unchanged. Full management features require r9. Check for updates and verify your recovery plan before upgrading the extension separately. Reverting the plugin leaves the upgraded extension in place.",
+      "In plugin 0.1.0-alpha.54, use the grouped sidebar or the top menu on narrow screens. If a copy or move is unconfirmed, check both the source and the destination before taking further action.",
       "If event notifications are off, enable them in System settings before configuring a target.",
       "Select a managed service and a node to compare resource use with deployment and transfer activity. The timeline covers operations the plugin observes. Direct traffic from external S3 clients is outside its scope.",
     ],
@@ -146,7 +178,7 @@ const guideUpdates = {
   rivia: {
     anchor:'rivia-settings',
     notes:[
-      "In development build 0.6.0-alpha.32, open General → Appearance and guidance in Rivia. The three cards take turns showing idle animations. Hover over a card to preview it. On wide screens, the 1:1 inset shows the actual size of the floating button.",
+      "In development build 0.6.0-alpha.33, open General → Appearance and guidance in Rivia. The three cards take turns showing idle animations. Hover over a card to preview it. On wide screens, the 1:1 inset shows the actual size of the floating button.",
       "Click a card or use the arrow keys to choose Mag-Lev Sprite, R-Orbital Core (default) or Cyber-Pet Pod. Select Save to apply the style. Rivia respects your system’s reduced motion setting.",
     ],
   },
@@ -160,6 +192,33 @@ function developmentLinks(extensions, icon) {
       ${item.development ? `<code>${escape(item.development.version)}</code>` : ''}
     </li>`;
   }).join('');
+}
+
+const recoveryStatus = "Full-site recovery in 0.4.4-alpha.42 is still in development. End-to-end testing on real systems is incomplete. Do not use it in production.";
+
+function backupGuidance() {
+  return `
+    <section id="managed-upgrade">
+      <h2>Upgrade a managed console</h2>
+      <p>Only a managed console running 0.2.0-alpha.4 first activated by the installer in plugin 0.2.0-alpha.12 qualifies. Check Agent 1.0.0-alpha.10, activation serial 1, the service declaration, the registered node and the original separate 64 GiB data disk. Leave standalone appliances and other installations unchanged.</p>
+      <p>Expect a brief outage. Finish all running, pending and resumable jobs and close direct sessions. Back up the system disk, data disk, framework registration and plugin volume at the same point in time. Check that you can recover them and verify external storage separately.</p>
+      <p>As an administrator with configuration and operation permissions, open Console upgrade under Standalone console. Check the VM, address, version and certificate. Select the unopened 0.2.0-alpha.27 archive and confirm once. If the receipt explicitly says the upgrade was not submitted, recheck the VM, address, version, certificate and archive, then confirm the upgrade manually. If the result is unknown, check the status using only the original operation ID. Do not resubmit. The node identity, public key, certificate, password verifier and data directory stay in place. Do not reinstall, rebind or replace the disk.</p>
+    </section>
+    <section id="history-appendix">
+      <h2>Check the archive-only appendix</h2>
+      <p>Run verify-backup on the encrypted volume backup. If its receipt includes snapshot.archiveOnly, check files, bytes, volumes and the manifest sha256 separately from the volumes and plugins to restore. The number of fully isolated volumes can be zero even when files are retained.</p>
+      <p>Restoring the backup leaves these files out of their original paths and grants no permission to load, run or schedule them. If an older report omits the appendix, you cannot tell whether all historical files are present. Keep the original volumes and software.</p>
+      <p>When you uninstall CloudTower Backup with the default options to keep its configuration and ZIP, framework 0.4.4-alpha.42 saves config.json, state.json, the original writer record and all retained volume files in archiveOnly within the encrypted recovery point. This differs from keeping only the ZIP or archiving the retired automatic inspection plugin. Keep the source volume. An authorized administrator can verify and retrieve the files with export-archive-only.</p>
+      <p>While the uninstalled plugin’s volume remains on the source site, online preview of a full-volume restore and offline restore in place are unavailable there. Use a separate, clean target. In this example, 13 plugins are restored to 17 active volumes. One more volume stays in the archive. The target does not install a 14th plugin, recreate its volume or reinstate its permissions.</p>
+      <p>If the target still has a retained volume or a retired binding, keep it intact and choose another clean target. Leave service account registrations on the target in place. If the archive identity or content check fails, verify the original backup, installation records and matching media. If the connection drops without a result, check the original job ID before taking any further action.</p>
+    </section>
+    <section id="offline-export">
+      <h2>Export retained files offline</h2>
+      <p>For framework 0.4.4-alpha.42, use CLI 0.4.4-alpha.32 with a verified volume backup that contains retained files. Set FILE to the encrypted backup and NEW_DIR to a new subdirectory that does not yet exist under a private local directory. Configuration packages cannot be exported this way.</p>
+      ${codeBlock('rivetin-cli', 'rivetin-cli export-archive-only --file FILE --out NEW_DIR')}
+      <p>The optional --expected-file-sha256 HEX checks the original encrypted file. Use 64 lowercase hexadecimal characters. Only the recovery passphrase is required. For automation, add --password-stdin --yes and pass a JSON object containing only passphrase through standard input.</p>
+      <p>Check phase=archive-exported, id, sha256 and archiveOnly in the receipt. Protect manifest.json and the <code>&lt;sha256&gt;.bin</code> files as sensitive plaintext. Identical content is written once, without executable permissions or original paths. Never run the exported files.</p>
+    </section>`;
 }
 
 export function pluginDocumentation({ extension, extensions, icon }) {
@@ -180,12 +239,14 @@ export function pluginDocumentation({ extension, extensions, icon }) {
         <div><dt>Minimum Rivetin</dt><dd><code>${escape(compatibility.frameworkMinVersion)}</code></dd></div>
         <div><dt>CloudTower builds</dt><dd><code>${escape(compatibility.towerBuilds.join(', '))}</code></dd></div>
       </dl>
+      ${extension.key === 'backup' ? `<p class="docs-rule">${escape(recoveryStatus)}</p>` : ''}
+      ${buildNotice(compatibility)}
       <section id="usage">
         <h2>How to use it</h2>
         ${extension.key === 'topology' ? topologyExample(icon) : ''}
         <ol class="docs-steps">${extension.steps.map(step=>`<li>${escape(step)}</li>`).join('')}</ol>
         ${update ? update.notes.map(text=>`<p>${escape(text)}</p>`).join('') : ''}
-      </section>
+      </section>${extension.key==='backup'?backupGuidance():''}
       <section id="scope">
         <h2>Scope and limitations</h2>
         <p>${escape(extension.detail)}</p>
@@ -220,7 +281,10 @@ export function documentation({ project, extensions, icon }) {
       <section id="compatibility">
         <span class="section-label">01 / Compatibility</span>
         <h2>Check the target server</h2>
-        <p>This bundle targets Linux AMD64 servers running CloudTower 4.10.0 or 4.9.0. Check the exact version, arrange a maintenance window and confirm you have CloudTower administrator and SSH access.</p>
+        <p>For the Rivetin 0.4.4 development build, fresh installs, repairs and upgrades require CloudTower 4.10.0 on Linux AMD64. Stop if the server reports another build or its version is unknown.</p>
+        <p>On CloudTower 4.9, keep the existing installation, original installer, bundle, operation records and backups. Use the tools for that version to check status, diagnose issues or export configuration where supported. Back up business data volumes separately.</p>
+        <p>Before rolling back, verify that the original operation records match the trusted package for that version. A full uninstall permanently deletes platform configuration and data.</p>
+        <p>Use a maintenance window and confirm CloudTower administrator and SSH access before starting.</p>
         <p>For an existing installation, back up plugin data separately before maintenance. Keep the previous installer, platform bundle and recovery files together.</p>
         <a class="text-link" href="#recovery">Review backup and recovery ${icon('arrow')}</a>
       </section>
@@ -234,7 +298,7 @@ export function documentation({ project, extensions, icon }) {
         ${clientTabs()}
         <p>If either hash differs, stop and check the files with the build owner. Once both match, check the installer version and validate the bundle offline.</p>
         ${codeBlock('Verify the offline bundle', verify, true)}
-        <p>For CloudTower <code>4.9.0</code>, replace <code>4.10.0</code> in the command. This check validates all bundled plugins for a fresh install without contacting the server.</p>
+        <p>This offline check tests the bundle against <code>4.10.0</code> without contacting the server. Confirm the actual server version separately before you continue.</p>
         <details class="docs-details">
           <summary>Building from authorized source</summary>
           <div>
@@ -284,6 +348,7 @@ export function documentation({ project, extensions, icon }) {
         <h2>Development status</h2>
         <h3>Inside the 0.4.4 development build</h3>
         <p>These changes are being tested on CloudTower 4.10.0. The catalog below describes Rivetin <code>${escape(project.frameworkVersion)}</code>.</p>
+        <p class="docs-rule">${escape(recoveryStatus)}</p>
         <div class="docs-rule" id="plugin-resources">
           <strong>Pod status</strong>
           <p>In FW 0.4.4-alpha.24, ROOT users with platform management access can open Pod status in a backend plugin’s settings. Check readiness, CPU and memory trends, and recent redacted logs. Only the framework reads container logs.</p>

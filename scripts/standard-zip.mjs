@@ -1,3 +1,4 @@
+import { validLicense, validLicenseFile } from './license.mjs';
 // Read-only standard ZIP package reader for the website catalog pipeline.
 //
 // This is the website-side counterpart of the framework install contract
@@ -109,7 +110,7 @@ function metadata(value) {
   if (!validReleaseVersion(value.version)) fail('CATALOG_ZIP_METADATA_INVALID');
   if (!['author', 'license', 'homepage', 'repository'].every(key => text(value[key], 500)) ||
       !languageText(value.name) || !languageText(value.description) ||
-      !origin(value.homepage) || !origin(value.repository) || value.license !== 'MIT' ||
+      !origin(value.homepage) || !origin(value.repository) || !validLicense(value.license) ||
       !object(value.compatibility) || !Array.isArray(value.permissions) || !Array.isArray(value.locales) ||
       !object(value.configuration) || !object(value.lifecycle) || !object(value.releaseNotes)) fail('CATALOG_ZIP_METADATA_INVALID');
   if (!Array.isArray(value.architectures) || !value.architectures.length || value.architectures.length > 4 ||
@@ -148,7 +149,7 @@ export function validateStandardZip(raw, { expectedId, limits } = {}) {
   catch { fail('CATALOG_ZIP_METADATA_INVALID'); }
   value = metadata(value);
   if (expectedId !== undefined && value.id !== expectedId) fail('CATALOG_ZIP_ID_MISMATCH');
-  if (!entries.get('LICENSE')?.length) fail('CATALOG_ZIP_LICENSE_REQUIRED');
+  if (!validLicenseFile(entries.get('LICENSE'))) fail('CATALOG_ZIP_LICENSE_REQUIRED');
   if (value.frontend !== undefined && !entries.get(STANDARD_FRONTEND_ENTRY)?.length) fail('CATALOG_ZIP_ENTRY_REQUIRED');
   if (value.backend !== undefined && !entries.get(STANDARD_BACKEND_ENTRY)?.length) fail('CATALOG_ZIP_ENTRY_REQUIRED');
   return Object.freeze({

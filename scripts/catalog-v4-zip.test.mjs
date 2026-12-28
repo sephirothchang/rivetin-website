@@ -115,6 +115,25 @@ test('only the canonical native executable gets the framework native entry allow
 });
 
 const legacyCompat = { frameworkApi: 1, tower: 'Fixture build', towerBuilds: ['4.9.0'] };
+test('third-party license terms are required and must match the catalog', () => {
+  for (const license of ['MIT', 'Apache-2.0', 'Proprietary', 'LicenseRef-Acme', '商用许可 1.0']) {
+    const metadata = standardMetadata(undefined, undefined, { license });
+    const { raw, entry } = standardZipFixture(undefined, undefined, { metadata });
+    assert.equal(validateV4Package(raw, entry).license, license);
+    assert.throws(() => validateV4Package(raw, { ...entry, license: 'Other' }), /V4_PACKAGE_MISMATCH/u);
+  }
+  for (const license of [undefined, null, false, '', ' ', '\u200b', ' MIT', 'MIT\ncustom', 'x'.repeat(501)]) {
+    const metadata = standardMetadata(undefined, undefined, { license });
+    const { raw, entry } = standardZipFixture(undefined, undefined, { metadata });
+    assert.throws(() => validateStandardZip(raw));
+    assert.throws(() => validateV4Catalog({ schemaVersion: 4, plugins: [entry] }));
+  }
+  for (const body of ['', ' \r\n', Buffer.from([255]), 'a\0b', '\ufeff\u200b']) {
+    const raw = buildZip([['metadata', JSON.stringify(standardMetadata())], ['LICENSE', body], ['plugin.js', '/* inert */'], ['entrypoint.py', 'pass']]);
+    assert.throws(() => validateStandardZip(raw), /LICENSE_REQUIRED/u);
+  }
+});
+
 function legacyFixture(id = 'rivetin-legacy', version = '0.1.0', compatibility = legacyCompat) {
   const manifest = { manifestVersion: 1, id, version, name: { 'zh-CN': '测试', 'en-US': 'Fixture' },
     description: { 'zh-CN': '测试', 'en-US': 'Inert fixture' }, author: 'Rivetin contributors', license: 'MIT', permissions: [],

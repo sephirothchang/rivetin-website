@@ -1,3 +1,4 @@
+import { validLicense } from './license.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { exact, fail, validId, validVersion, validHash, packagePath, parsePackagePath, compareVersions, validatePackage, validSchema2Minimum } from './catalog-contract.mjs';
 import { compareReleaseVersions, validReleaseVersion } from './release-version.mjs';
@@ -23,7 +24,7 @@ export function validateV4Catalog(value){
   // version). Only exact duplicate (id, version, extension) rows are refused.
   const seen=new Set();
   for(const item of value.plugins){
-    if(!exact(item,fields)||!validId(item.id)||item.frameworkApi!==1||!['draft','published'].includes(item.status)||!localized(item.name,120)||!localized(item.description,500)||!text(item.author,120)||item.license!=='MIT'||!Array.isArray(item.permissions)||item.permissions.length>20||new Set(item.permissions).size!==item.permissions.length||item.permissions.some(p=>typeof p!=='string'||p.length>100||!/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u.test(p)))fail('CATALOG_V4_ENTRY_INVALID');
+    if(!exact(item,fields)||!validId(item.id)||item.frameworkApi!==1||!['draft','published'].includes(item.status)||!localized(item.name,120)||!localized(item.description,500)||!text(item.author,120)||!validLicense(item.license)||!Array.isArray(item.permissions)||item.permissions.length>20||new Set(item.permissions).size!==item.permissions.length||item.permissions.some(p=>typeof p!=='string'||p.length>100||!/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u.test(p)))fail('CATALOG_V4_ENTRY_INVALID');
     // V4 preview rows follow the framework release grammar but have no asset
     // identity. Only the legacy published JSON format requires a stable version.
     const zipPath=typeof item.downloadPath==='string'&&item.downloadPath.endsWith('.zip');

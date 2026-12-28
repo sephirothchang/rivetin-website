@@ -4,7 +4,7 @@ import { componentDiagram } from './component-diagrams.mjs';
 import { readFileSync } from 'node:fs';
 import { attachProjectState, attachGuideVersions } from './extension-copy.mjs';
 import { selectPluginReleases } from './catalog-releases.mjs';
-import { documentation, pluginDocumentation, pluginGuidePath } from './documentation.mjs';
+import { documentation, pluginDocumentation, pluginGuidePath, buildNotice, listsTarget } from './documentation.mjs';
 import { publicCatalogState } from '../scripts/catalog-files.mjs';
 import { fileURLToPath } from 'node:url';
 
@@ -135,9 +135,9 @@ const features = [
   {
     id:'compatibility', title:"Version-aware by design",
     summary:"Check the exact CloudTower build and framework requirements before an extension can run.",
-    detail:"Each plugin lists its supported CloudTower builds and minimum Rivetin version. Check both before you install it or upgrade the platform.",
+    detail:"Check the platform first. Starting with Rivetin 0.4.4, only CloudTower 4.10 is supported. The current development build requires 4.10.0.",
     example:"Checking an upgrade",
-    note:"Compare the target build with the list in each plugin guide. If a required plugin does not list that build, confirm support before you upgrade.",
+    note:"Then check each plugin and its dependencies. An older package may list additional builds that the current platform no longer supports.",
     href:'/guide.html#compatibility', link:'Check compatibility',
   },
   {
@@ -303,7 +303,7 @@ function gettingStarted() {
       <a class="button button-dark" href="/guide.html">Read the installation guide ${icon('arrow')}</a>
     </div>
     <ol class="start-steps">
-      <li><span>01</span><div><h3>Check compatibility</h3><p>Match your CloudTower build to the verified support list.</p></div></li>
+      <li><span>01</span><div><h3>Check compatibility</h3><p>Rivetin 0.4.4 is in development. Install or upgrade only on CloudTower 4.10.0.</p></div></li>
       <li><span>02</span><div><h3>Install the framework</h3><p>Use the portable CLI and keep recovery information close.</p></div></li>
       <li><span>03</span><div><h3>Make it your own</h3><p>Configure an extension, review its scope, then enable it.</p></div></li>
       <li><span>04</span><div><h3>Create your own plugin</h3><p>Turn a routine task into a CloudTower extension with the Rivetin SDK.</p><a class="text-link" href="/developers.html">Plugin developer guide ${icon("arrow")}</a></div></li>
@@ -323,6 +323,7 @@ function dialogs() {
           <div><dt>Minimum Rivetin</dt><dd><code>${compatibility.frameworkMinVersion}</code></dd></div>
           <div><dt>CloudTower builds</dt><dd><code>${compatibility.towerBuilds.join(', ')}</code></dd></div>
         </dl>
+        ${buildNotice(compatibility)}
         <h3 class="dialog-subheading">What it does</h3>
         <ul class="capability-list">${e.capabilities.map(item=>`<li>${item}</li>`).join('')}</ul>
         <h3 class="dialog-subheading">Scope and limitations</h3><p id="dialog-copy-${e.key}">${e.detail}</p>
@@ -339,7 +340,7 @@ function library() {
     <div class="extension-title">${icon(e.icon)}
       <div class="extension-name">
         <h3>${e.name}</h3>
-        <span><code>v${e.preview.version}</code> · <span>Preview</span></span>
+        <span><code>v${e.preview.version}</code> · <span>Preview</span>${listsTarget(e.preview.compatibility) ? '' : ` · <code>CloudTower ${e.preview.compatibility.towerBuilds.join(', ')}</code>`}</span>
       </div>
     </div>
     <p>${e.description}</p>

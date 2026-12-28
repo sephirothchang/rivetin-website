@@ -1,5 +1,6 @@
 // Review the overview and guide together for each plugin version. The catalog
 // supplies the exact version and compatibility shown on the website.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { additions } from './release-copy.mjs';
 import guideVersions from './guide-versions.json' with { type:'json' };
@@ -74,7 +75,7 @@ const original = [
     ],
     detail: 'Management and storage networks, the Default network configuration and system VMs are read-only. You can still edit eligible workload networks on the same virtual switch.',
     requirements: 'Live changes require the Rivetin Runtime and a service account with write access. Switching link modes can interrupt traffic. Schedule a maintenance window.',
-    validation: 'We tested blueprint editing on two clusters in CloudTower 4.10.0. For this build, we tested applying changes and rolling them back only with a simulated CloudTower. Testing on 4.9.0 is pending.',
+    validation: 'We tested blueprint editing on two clusters in CloudTower 4.10.0. For this build, we tested applying changes and rolling them back only with a simulated CloudTower.',
   },
   {
     key: 'ransomware', id: 'rivetin-ransomware-protection', reviewedVersion: '0.2.0-alpha.2',
@@ -187,11 +188,24 @@ export const extensionDefinitions = [...original,...additions];
 export const extensionCopy = extensionDefinitions.filter(item=>Object.hasOwn(reviewed,item.id))
   .map(item=>({...item,reviewedVersion:reviewed[item.id]}));
 
-// Keep previously published guide URLs available even after a plugin leaves
-// the current guide index. A new guide never implies a downloadable package.
+// Keep these published links and their troubleshooting versions independent
+// of catalog membership. Historical facts never populate the live catalog.
+const formerIds = ['rivetin-auto-inspection', 'rivetin-security-policy-converter'];
+const snapshot = '/catalog/v4/releases/ML-V4-261226.0/plugins.json';
+const history = JSON.parse(readFileSync(new URL('../catalog-release-ledger.json',import.meta.url)));
+const verified = history.releases.find(row=>row.snapshotPath===snapshot && row.status==='verified');
+const raw = readFileSync(new URL('../public'+snapshot,import.meta.url));
+if (!verified || verified.catalogBytes!==raw.length || verified.catalogSHA256!==createHash('sha256').update(raw).digest('hex')) {
+  throw Error('Cannot verify historical plugin guide metadata');
+}
+const former = new Map(JSON.parse(raw).plugins
+  .filter(row=>formerIds.includes(row.id) && row.status==='draft')
+  .map(({id,version,compatibility})=>[id,{version,compatibility}]));
+if (former.size!==formerIds.length) throw Error('Missing historical plugin guide metadata');
 export const guideCopy = extensionDefinitions.filter(item =>
-  Object.hasOwn(guideVersions,item.id) || Object.hasOwn(reviewed,item.id));
-for (const id of Object.keys(guideVersions)) {
+  Object.hasOwn(guideVersions,item.id) || Object.hasOwn(reviewed,item.id) || former.has(item.id))
+  .map(item=>former.has(item.id) ? {...item,preview:former.get(item.id)} : item);
+for (const id of [...Object.keys(guideVersions),...formerIds]) {
   if (!guideCopy.some(item=>item.id===id)) throw Error('Missing plugin guide copy for '+id);
 }
 export function attachGuideVersions(catalog) {

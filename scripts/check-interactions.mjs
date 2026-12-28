@@ -48,7 +48,7 @@ async function document(name,prepare) {
 const state = JSON.parse(await readFile(path.join(root,'src/project-state.json'),'utf8'));
 const pluginPath = id => '/docs/plugins/'+id.replace(/^rivetin-/u,'')+'.html';
 const pluginGuides = new Set(guideExtensions.map(item=>pluginPath(item.id)));
-const activeGuides = guideExtensions.filter(item=>item.development);
+const activeGuides = guideExtensions.filter(item=>item.development?.compatibility.towerBuilds.includes('4.10.0'));
 const activePaths = activeGuides.map(item=>pluginPath(item.id));
 const catalog = JSON.parse(await readFile(path.join(root,'dist/catalog/v4/plugins.json'),'utf8'));
 
@@ -345,11 +345,15 @@ for (const item of guideExtensions) {
   assertPreviewOnly(doc);
   assert.equal(doc.querySelector('h1').textContent,item.name);
   const selected=[...doc.querySelectorAll('.plugin-sidebar [aria-current=page]')];
-  assert.deepEqual(selected.map(link=>link.pathname),item.development?[url]:[]);
+  assert.deepEqual(selected.map(link=>link.pathname),activeGuides.includes(item)?[url]:[]);
   const {version,compatibility}=item.development??item.preview;
   assert.equal(doc.querySelector('.extension-facts dt').textContent,item.development?'Development build':'Preview version');
   assert.deepEqual([...doc.querySelectorAll('.extension-facts code')].map(el=>el.textContent),
     [version,compatibility.frameworkMinVersion,compatibility.towerBuilds.join(', ')]);
+  if (item.key==='policy') {
+    assert.ok(doc.querySelector('.legacy-build')?.textContent.includes('cannot be installed'));
+    assert.ok(!activePaths.includes(url));
+  }
   if (item.key==='inspection') {
     assert.ok(doc.querySelector('.retired-guide a[href="/docs/plugins/skyline-health.html"]'));
     assert.ok(doc.querySelector('details.issue > #troubleshooting'));
