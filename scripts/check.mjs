@@ -51,7 +51,23 @@ for (const code of languages.slice(1)) {
   languageFiles.set(name,'data-locale="'+code+'" data-translations="/'+name+'?v='+hash+'"');
 }
 const handbook=JSON.parse(await readFile(path.join(root,'assets/developer-guide.json'),'utf8'));
+const kit=handbook.kit;
 for (const {pages} of [handbook, handbook.en]) {
+  const refs=new Set();
+  for(const page of Object.values(pages)){
+    for(const [,key,value] of page.matchAll(/<code data-kit="(\w+)">=?([^<]+)<\/code>/gu)){
+      assert.equal(value,kit[key],'Stale guide reference: '+key);
+      refs.add(key);
+    }
+  }
+  assert.deepEqual(refs,new Set(Object.keys(kit)));
+  for(const [name,count] of [['rivetin-developer-'+kit.platform+'.zip',2],
+    ['sdk/rivetin-sdk-'+kit.sdk+'.tar.gz',2],['cd rivetin-sdk-'+kit.sdk+'\n',1],
+    ['Set-Location rivetin-sdk-'+kit.sdk+'\n',1],['kit=rivetin-sdk-'+kit.sdk+'\n',1]]){
+    assert.equal(pages.environment.split(name).length-1,count,name);
+  }
+  assert.ok(pages.delivery.includes('release/rivetin-example-vm-'+kit.vm+'.zip'));
+  assert.ok(pages.tower.includes('version = "='+kit.tower+'"'));
   assert.match(pages.pack,/Apache-2\.0/u);
   assert.doesNotMatch([pages.resources,pages.pack,pages.versions,pages.agent].join('\n'),/\bMIT\b/u);
 }

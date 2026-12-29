@@ -22,15 +22,28 @@ for (const id of Object.keys(data.boxes)) {
 
 const sums = new Set((await readFile(join(sdkRoot,'SHA256SUMS'),'utf8')).split(/\r?\n/u));
 const files = {};
-const sdkVersion = JSON.parse(await readFile(join(sdkRoot,'Rivetin-SDK/frontend/package.json'),'utf8')).version;
-assert.equal(sdkVersion,'0.4.4-alpha.15','Use the SDK matching the slot catalog and source attachments.');
+async function sdkFile(file) {
+  const name='Rivetin-SDK/'+file;
+  const bytes=await readFile(join(sdkRoot,name));
+  assert.ok(sums.has(hash(bytes)+'  '+name),name);
+  return bytes.toString('utf8');
+}
+const kit=data.kit;
+assert.equal(JSON.parse(await sdkFile('frontend/package.json')).version,kit.sdk);
+for(const id of ['tasks','vm','slots']){
+  const dir='examples/rivetin-example-'+id+'/';
+  for(const file of id==='slots'?['package.json']:['package.json','rivetin.json']){
+    assert.equal(JSON.parse(await sdkFile(dir+file)).version,kit[id],dir+file);
+  }
+}
+for(const [key,name] of Object.entries({runtime:'runtime',tower:'tower-client',update:'vm-update'})){
+  const manifest=await sdkFile('backend-rust/'+name+'/Cargo.toml');
+  assert.equal(/^version = "([^"]+)"/m.exec(manifest)?.[1],kit[key],name);
+}
 for (const [id,path] of Object.entries(data.sources)) {
   assert.match(path,/^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\/[a-z0-9_.-]+$/iu);
   assert.ok(!path.includes('..'));
-  const name = 'Rivetin-SDK/'+path;
-  const bytes = await readFile(join(sdkRoot,name));
-  assert.ok(sums.has(hash(bytes)+'  '+name),name);
-  files[id] = bytes.toString('utf8');
+  files[id] = await sdkFile(path);
 }
 const site = await asset('styles.css');
 const section = site.indexOf('/* Plugin developer guide */');
@@ -46,7 +59,7 @@ for (const [match,name] of css.matchAll(/url\(["']?(?:fonts\/)?([\w-]+\.woff2)(?
 assert.doesNotMatch(css,/url\((?!data:)/u);
 const licenses = [];
 for (const file of ['dm-mono-OFL.txt','dm-sans-OFL.txt','noto-sans-sc-OFL.txt']) licenses.push(await asset('fonts/'+file));
-licenses.push(await readFile(join(sdkRoot,'Rivetin-SDK/LICENSE'),'utf8'));
+licenses.push(await sdkFile('LICENSE'));
 const html = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'">
