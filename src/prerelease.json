@@ -1,0 +1,149 @@
+{
+  "version": "0.4.4-rc.1",
+  "commit": "7c4ffff0ef131e633a91eb3aea8f347b2f1dca41",
+  "plugins": [
+    {
+      "id": "rivetin-context-menu",
+      "version": "0.8.0-rc.1",
+      "frameworkApi": 1,
+      "compatibility": {
+        "frameworkMinVersion": "0.4.3-rc.1",
+        "towerBuilds": [
+          "4.10.0"
+        ]
+      }
+    },
+    {
+      "id": "rivetin-dark-mode",
+      "version": "0.2.2-rc.1",
+      "frameworkApi": 1,
+      "compatibility": {
+        "frameworkMinVersion": "0.4.3-rc.1",
+        "towerBuilds": [
+          "4.10.0"
+        ]
+      }
+    },
+    {
+      "id": "rivetin-disk-smart-info",
+      "version": "0.3.2-rc.1",
+      "frameworkApi": 1,
+      "compatibility": {
+        "frameworkMinVersion": "0.4.3-rc.1",
+        "towerBuilds": [
+          "4.10.0"
+        ]
+      }
+    },
+    {
+      "id": "rivetin-host-terminal",
+      "version": "0.2.2-rc.1",
+      "frameworkApi": 1,
+      "compatibility": {
+        "frameworkMinVersion": "0.4.3-rc.1",
+        "towerBuilds": [
+          "4.10.0"
+        ]
+      }
+    },
+    {
+      "id": "rivetin-ipmi-redirection",
+      "version": "0.2.2-rc.1",
+      "frameworkApi": 1,
+      "compatibility": {
+        "frameworkMinVersion": "0.4.3-rc.1",
+        "towerBuilds": [
+          "4.10.0"
+        ]
+      }
+    },
+    {
+      "id": "rivetin-network-topology",
+      "version": "0.2.2-rc.1",
+      "frameworkApi": 1,
+      "compatibility": {
+        "frameworkMinVersion": "0.4.3-rc.1",
+        "towerBuilds": [
+          "4.10.0"
+        ]
+      }
+    },
+    {
+      "id": "rivetin-object-storage",
+      "version": "0.1.0-rc.1",
+      "frameworkApi": 1,
+      "compatibility": {
+        "frameworkMinVersion": "0.4.3-rc.1",
+        "towerBuilds": [
+          "4.10.0"
+        ]
+      }
+    },
+    {
+      "id": "rivetin-ransomware-protection",
+      "version": "0.2.2-rc.1",
+      "frameworkApi": 1,
+      "compatibility": {
+        "frameworkMinVersion": "0.4.3-rc.1",
+        "towerBuilds": [
+          "4.10.0"
+        ]
+      }
+    },
+    {
+      "id": "rivetin-skyline-health",
+      "version": "0.1.0-rc.1",
+      "frameworkApi": 1,
+      "compatibility": {
+        "frameworkMinVersion": "0.4.4-alpha.16",
+        "towerBuilds": [
+          "4.10.0"
+        ]
+      }
+    },
+    {
+      "id": "rivetin-smtx-lab-toolbox",
+      "version": "0.1.0-rc.1",
+      "frameworkApi": 1,
+      "compatibility": {
+        "frameworkMinVersion": "0.4.3-rc.1",
+        "towerBuilds": [
+          "4.10.0"
+        ]
+      }
+    },
+    {
+      "id": "rivetin-ssh-channel",
+      "version": "0.3.2-rc.1",
+      "frameworkApi": 1,
+      "compatibility": {
+        "frameworkMinVersion": "0.4.3-rc.1",
+        "towerBuilds": [
+          "4.10.0"
+        ]
+      }
+    },
+    {
+      "id": "rivetin-vcenter-manager",
+      "version": "0.3.2-rc.1",
+      "frameworkApi": 1,
+      "compatibility": {
+        "frameworkMinVersion": "0.4.3-rc.1",
+        "towerBuilds": [
+          "4.10.0"
+        ]
+      }
+    },
+    {
+      "id": "rivetin-virtual-infrastructure-assistant",
+      "version": "0.6.0-rc.1",
+      "frameworkApi": 1,
+      "compatibility": {
+        "frameworkMinVersion": "0.4.3-rc.1",
+        "towerBuilds": [
+          "4.10.0"
+        ]
+      }
+    }
+  ]
+}

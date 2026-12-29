@@ -13,13 +13,13 @@ function codeBlock(title, content, cli = false) {
 const clients = [
   {
     name: 'Windows', architecture: 'Windows · AMD64', example: '.\\rivetin-cli.exe',
-    description: 'Open PowerShell in the folder containing the internal build. Compare both hashes with the supplied SHA-256 values.',
+    description: 'Open PowerShell in that folder and compare both SHA-256 values to the list.',
     title: 'Check files in PowerShell',
     command: 'Get-FileHash -Algorithm SHA256 -Path .\\rivetin-cli.exe, .\\rivetin-platform.tar | Format-List Path, Hash',
   },
   {
     name: 'macOS', architecture: 'macOS · Apple Silicon', example: './rivetin-cli',
-    description: 'Open Terminal in the folder containing the internal build. Compare both hashes with the supplied SHA-256 values.',
+    description: 'Open Terminal in that folder and compare both SHA-256 values to the list.',
     title: 'Check files in Terminal',
     command: 'shasum -a 256 ./rivetin-cli ./rivetin-platform.tar',
     after: '<p>Once the hashes match, run <code>chmod +x ./rivetin-cli</code> to make the installer executable.</p>',
@@ -49,9 +49,9 @@ export function pluginGuidePath(extension) {
 
 const topics = [
   ['overview', 'Overview'], ['compatibility', 'Compatibility'],
-  ['release-status', 'Internal builds'], ['installation', 'Installation'],
+  ['release-status', 'Release files'], ['installation', 'Installation'],
   ['extension-workflow', 'Manage extensions'], ['recovery', 'Updates and recovery'],
-  ['development', 'Development status'],
+  ['development', 'Release overview'],
 ];
 
 // Retired plugins keep their published URLs and catalog entries, but the
@@ -69,7 +69,7 @@ export function buildNotice({ towerBuilds }) {
 function guideIndex(extensions, icon) {
   return `<section id="plugin-guides" tabindex="-1">
     <h2>Plugin guides</h2>
-    <p>Select a plugin to check compatibility, learn how to use the development build and troubleshoot issues.</p>
+    <p>Select a plugin for compatibility, setup steps and troubleshooting.</p>
     <ul class="guide-index">${activeGuides(extensions).map(item => `
       <li><a href="/${pluginGuidePath(item)}">
         ${icon(item.icon)}
@@ -118,15 +118,14 @@ function topologyExample(icon) {
   </figure>`;
 }
 
-function issueDetails({ key, preview }) {
-  const { builds, title, checks } = troubleshooting[key];
-  const versions = builds ?? [preview.version];
+function issueDetails({ key, development, preview }) {
+  const { title, checks } = troubleshooting[key];
   return `<details class="docs-details issue">
     <summary>${escape(title[0])}</summary>
     <div id="troubleshooting">
       <div class="issue-version">
-        <span>${builds ? 'Development build' : 'Preview version'}</span>
-        ${versions.map(version=>`<code>${escape(version)}</code>`).join(' ')}
+        <span>${development ? 'Plugin version' : 'Preview version'}</span>
+        <code>${escape((development ?? preview).version)}</code>
       </div>
       ${checks.map(([text])=>`<p>${escape(text)}</p>`).join('')}
     </div>
@@ -134,43 +133,42 @@ function issueDetails({ key, preview }) {
 }
 
 const guideUpdates = {
+  smart: {
+    anchor:'disk-sampling',
+    notes:[
+      "Check the operational scope in SSH Channel. Scheduling disk reads requires credentials for each host. Do not rely on the bound-only filter to restrict collection. Limit the approved hosts in SSH Channel.",
+    ],
+  },
   terminal: {
     anchor:'terminal-downloads',
     notes:[
-      "With direct file access in the browser, Host Terminal 0.2.2-alpha.5 saves download progress every 4 MiB. After a refresh, select the original partial file. If the size or contents differ, the download stops at the saved position. Restore the partial file or start a new download to a different file.",
-    ],
-  },
-  backup: {
-    anchor:'cloudtower-backup',
-    notes:[
-      "Use CloudTower Backup 0.2.0-alpha.35 only in an isolated test environment with a single CloudTower 4.10.0 node. For a new deployment, install console 0.2.0-alpha.27 separately. Upgrading the plugin keeps the existing console and data disk.",
-      "A CloudTower backup alone may omit Rivetin data volumes. To restore a combined backup, rebuild and verify CloudTower first, then restore Rivetin.",
-      "For a combined recovery on an empty site, match the CLI and recovery media to the recovery point. For framework 0.4.4-alpha.42, use CLI 0.4.4-alpha.32. For framework 0.4.4-alpha.41, use CLI 0.4.4-alpha.31. For framework 0.4.4-alpha.40, use CLI 0.4.4-alpha.29. For framework 0.4.4-alpha.39, use CLI 0.4.4-alpha.28. For framework 0.4.4-alpha.38, use CLI 0.4.4-alpha.27. For framework 0.4.4-alpha.37, use CLI 0.4.4-alpha.26. For framework 0.4.4-alpha.36, use CLI 0.4.4-alpha.25. For framework 0.4.4-alpha.35, use CLI 0.4.4-alpha.24. For framework 0.4.4-alpha.33, use CLI 0.4.4-alpha.22. For framework 0.4.4-alpha.32, keep CLI 0.4.4-alpha.21 and the original media. To migrate installed Backup 0.2.0-alpha.31, 0.2.0-alpha.32, 0.2.0-alpha.33 or 0.2.0-alpha.34 to 0.2.0-alpha.35 on a clean target, keep the original proof. Place the target BACKUP-PROOF.json next to CLI-PROOF.json and use the signed target ZIP. Pair again and review permissions. Old jobs stay inactive. An uninstalled plugin stays uninstalled. After a native rebuild on the same installation, retain the original software and signed media. Isolate the old host and preview the combined recovery point. Confirm the native task, current authorization and absence of newer jobs or revocations before each step. Use REPLACE to restore Rivetin and OPEN to allow writes, each followed by the original management address. If the result is uncertain, check the original job. Retry only the Rivetin step after a confirmed rollback. Review requiresRebind before enabling plugins. VA preflight alone cannot confirm framework registration. Within 30 minutes of preparation, preview the same recovery point on the same target. Review the preview before confirming the restore.",
-      "The console shows whether the installer verified the backup source during preparation (sourceRegistered). An unconfirmed registration may indicate a read error. Unknown means there is no matching receipt, including when only a preview was available. Check the original restore job separately.",
-      "After recovery, verify the site identity and service health. As an administrator, run GET /api/rivetin/v1/recovery/preflight. Once online backup is available, create a new online backup, download it and check it offline with verify-backup.",
+      "With direct file access in the browser, Host Terminal saves download progress every 4 MiB. After a refresh, select the original partial file. If the size or contents differ, the download stops at the saved position. Restore the partial file or start a new download to a different file.",
     ],
   },
   vcenter: {
     anchor:'vcenter-options',
     notes:[
-      "In 0.3.2-alpha.8, enter a nonempty value when adding, editing or renaming an advanced option. Leave existing empty values unchanged or select Remove to delete an option.",
+      "Enter a nonempty value when adding, editing or renaming an advanced option. Leave existing empty values unchanged or select Remove to delete an option.",
       "For an older request that added an empty value, check the original task. If it succeeded but two complete checks of the same updated configuration confirm the key is missing, the plugin marks the change as not applied and releases the lock. Incomplete results stay pending. Check other changes before submitting anything else.",
     ],
   },
   health: {
     anchor:'cluster-health',
     notes:[
+      "While the page is visible, metrics refresh about two minutes after each collection. Refreshing does not run an inspection. Inspection pass rates cover the last 14 days, 12 months or 12 quarters.",
       "On the Inspections tab, Latest inspection shows when the last completed task was created, even if it failed. A complete report calculates the pass rate from the checks performed. Manage schedules in the plugin center under Cluster Health.",
-      "For optional hardware readings, approve the commands and hosts for Cluster Health in SSH Channel 0.3.2-alpha.4 or later. ROOT can view the samples under Hardware. The samples do not affect the score.",
-      "Cluster Health has its own data volume. Before switching from Automated Inspection, back up the old schedule and history. Keep both schedulers stopped during migration and verify the next run before enabling the new one.",
+      "For hardware samples, grant Cluster Health access to the selected hosts and approve read-smart and read-edac in SSH Channel as needed. Assign host credentials. Collection repeats about 30 minutes after each round. ROOT can view samples under Hardware health → Dimension metrics. These readings do not affect the score.",
+      "In the plugin center, open Cluster Health → Inspection schedules → New automatic inspection. Choose clusters, checks and a time zone (Asia/Shanghai by default). Schedule daily, weekly, monthly or quarterly runs. Saving sets future runs only. The inspection center shares the same list. Check it before adding another schedule.",
+      "In the plugin center, verify the scheduler and CloudTower service account. Open Run history to review tasks or export an available report. With Rivia enabled, authorized users can send inspection results to the selected model for analysis.",
+      "Before switching to Cluster Health, back up the Automated Inspection settings and data volume. Disable and uninstall the old plugin, retaining its data to release inspection.auto. Keep both plugins stopped. Move only verified compatible data files and keep the destination volume’s own identity. Check schedules, history, unresolved tasks and the next run before resuming.",
     ],
   },
   object: {
     anchor:'object-storage',
     notes:[
       "Open Object Storage → Manage to configure bucket replication, assign policies to groups or work with S3 Tables inside the plugin. This requires ROOT or ADMIN, permission to operate the plugin and access to the service.",
-      "For a new deployment, use service package 1.0.0-alpha.21. Upgrading the plugin leaves the management extension on existing nodes unchanged. Full management features require r9. Check for updates and verify your recovery plan before upgrading the extension separately. Reverting the plugin leaves the upgraded extension in place.",
-      "In plugin 0.1.0-alpha.54, use the grouped sidebar or the top menu on narrow screens. If a copy or move is unconfirmed, check both the source and the destination before taking further action.",
+      "For new deployments, use the service package and catalog from the same release. Existing nodes keep their management extension when you upgrade the plugin. Full management needs r10. Check the update and recovery plan separately. Rolling back the plugin leaves the extension unchanged.",
+      "Use the grouped sidebar or the top menu on narrow screens. If a copy or move is unconfirmed, check both the source and the destination before taking further action.",
       "If event notifications are off, enable them in System settings before configuring a target.",
       "Select a managed service and a node to compare resource use with deployment and transfer activity. The timeline covers operations the plugin observes. Direct traffic from external S3 clients is outside its scope.",
     ],
@@ -178,7 +176,7 @@ const guideUpdates = {
   rivia: {
     anchor:'rivia-settings',
     notes:[
-      "In development build 0.6.0-alpha.33, open General → Appearance and guidance in Rivia. The three cards take turns showing idle animations. Hover over a card to preview it. On wide screens, the 1:1 inset shows the actual size of the floating button.",
+      "Open General → Appearance and guidance in Rivia. The three cards take turns showing idle animations. Hover over a card to preview it. On wide screens, the 1:1 inset shows the actual size of the floating button.",
       "Click a card or use the arrow keys to choose Mag-Lev Sprite, R-Orbital Core (default) or Cyber-Pet Pod. Select Save to apply the style. Rivia respects your system’s reduced motion setting.",
     ],
   },
@@ -194,33 +192,6 @@ function developmentLinks(extensions, icon) {
   }).join('');
 }
 
-const recoveryStatus = "Full-site recovery in 0.4.4-alpha.42 is still in development. End-to-end testing on real systems is incomplete. Do not use it in production.";
-
-function backupGuidance() {
-  return `
-    <section id="managed-upgrade">
-      <h2>Upgrade a managed console</h2>
-      <p>Only a managed console running 0.2.0-alpha.4 first activated by the installer in plugin 0.2.0-alpha.12 qualifies. Check Agent 1.0.0-alpha.10, activation serial 1, the service declaration, the registered node and the original separate 64 GiB data disk. Leave standalone appliances and other installations unchanged.</p>
-      <p>Expect a brief outage. Finish all running, pending and resumable jobs and close direct sessions. Back up the system disk, data disk, framework registration and plugin volume at the same point in time. Check that you can recover them and verify external storage separately.</p>
-      <p>As an administrator with configuration and operation permissions, open Console upgrade under Standalone console. Check the VM, address, version and certificate. Select the unopened 0.2.0-alpha.27 archive and confirm once. If the receipt explicitly says the upgrade was not submitted, recheck the VM, address, version, certificate and archive, then confirm the upgrade manually. If the result is unknown, check the status using only the original operation ID. Do not resubmit. The node identity, public key, certificate, password verifier and data directory stay in place. Do not reinstall, rebind or replace the disk.</p>
-    </section>
-    <section id="history-appendix">
-      <h2>Check the archive-only appendix</h2>
-      <p>Run verify-backup on the encrypted volume backup. If its receipt includes snapshot.archiveOnly, check files, bytes, volumes and the manifest sha256 separately from the volumes and plugins to restore. The number of fully isolated volumes can be zero even when files are retained.</p>
-      <p>Restoring the backup leaves these files out of their original paths and grants no permission to load, run or schedule them. If an older report omits the appendix, you cannot tell whether all historical files are present. Keep the original volumes and software.</p>
-      <p>When you uninstall CloudTower Backup with the default options to keep its configuration and ZIP, framework 0.4.4-alpha.42 saves config.json, state.json, the original writer record and all retained volume files in archiveOnly within the encrypted recovery point. This differs from keeping only the ZIP or archiving the retired automatic inspection plugin. Keep the source volume. An authorized administrator can verify and retrieve the files with export-archive-only.</p>
-      <p>While the uninstalled plugin’s volume remains on the source site, online preview of a full-volume restore and offline restore in place are unavailable there. Use a separate, clean target. In this example, 13 plugins are restored to 17 active volumes. One more volume stays in the archive. The target does not install a 14th plugin, recreate its volume or reinstate its permissions.</p>
-      <p>If the target still has a retained volume or a retired binding, keep it intact and choose another clean target. Leave service account registrations on the target in place. If the archive identity or content check fails, verify the original backup, installation records and matching media. If the connection drops without a result, check the original job ID before taking any further action.</p>
-    </section>
-    <section id="offline-export">
-      <h2>Export retained files offline</h2>
-      <p>For framework 0.4.4-alpha.42, use CLI 0.4.4-alpha.32 with a verified volume backup that contains retained files. Set FILE to the encrypted backup and NEW_DIR to a new subdirectory that does not yet exist under a private local directory. Configuration packages cannot be exported this way.</p>
-      ${codeBlock('rivetin-cli', 'rivetin-cli export-archive-only --file FILE --out NEW_DIR')}
-      <p>The optional --expected-file-sha256 HEX checks the original encrypted file. Use 64 lowercase hexadecimal characters. Only the recovery passphrase is required. For automation, add --password-stdin --yes and pass a JSON object containing only passphrase through standard input.</p>
-      <p>Check phase=archive-exported, id, sha256 and archiveOnly in the receipt. Protect manifest.json and the <code>&lt;sha256&gt;.bin</code> files as sensitive plaintext. Identical content is written once, without executable permissions or original paths. Never run the exported files.</p>
-    </section>`;
-}
-
 export function pluginDocumentation({ extension, extensions, icon }) {
   const { version, compatibility } = extension.development ?? extension.preview;
   const update = guideUpdates[extension.key];
@@ -232,26 +203,26 @@ export function pluginDocumentation({ extension, extensions, icon }) {
       <p class="docs-lead">${escape(extension.description)}</p>
       ${replacement ? `<div class="docs-rule retired-guide">
         <p>Automated Inspection has been retired. Use Cluster Health to schedule and review inspections.</p>
+        <p>${escape(guideUpdates.health.notes.at(-1))}</p>
         <a class="text-link" href="/${pluginGuidePath(replacement)}">${escape(replacement.name)} ${icon('arrow')}</a>
       </div>` : ''}
       <dl class="extension-facts">
-        <div><dt>${extension.development ? 'Development build' : 'Preview version'}</dt><dd><code>${escape(version)}</code></dd></div>
+        <div><dt>${extension.development ? 'Plugin version' : 'Preview version'}</dt><dd><code>${escape(version)}</code></dd></div>
         <div><dt>Minimum Rivetin</dt><dd><code>${escape(compatibility.frameworkMinVersion)}</code></dd></div>
         <div><dt>CloudTower builds</dt><dd><code>${escape(compatibility.towerBuilds.join(', '))}</code></dd></div>
       </dl>
-      ${extension.key === 'backup' ? `<p class="docs-rule">${escape(recoveryStatus)}</p>` : ''}
       ${buildNotice(compatibility)}
       <section id="usage">
         <h2>How to use it</h2>
         ${extension.key === 'topology' ? topologyExample(icon) : ''}
         <ol class="docs-steps">${extension.steps.map(step=>`<li>${escape(step)}</li>`).join('')}</ol>
         ${update ? update.notes.map(text=>`<p>${escape(text)}</p>`).join('') : ''}
-      </section>${extension.key==='backup'?backupGuidance():''}
+      </section>
       <section id="scope">
         <h2>Scope and limitations</h2>
         <p>${escape(extension.detail)}</p>
         ${extension.requirements ? `<p>${escape(extension.requirements)}</p>` : ''}
-        ${extension.validation ? `<h2>Development status</h2><p>${escape(extension.validation)}</p>` : ''}
+        ${extension.validation ? `<h2>Previous checks</h2><p>${escape(extension.validation)}</p>` : ''}
         ${extension.downloadNotice ? `<span class="download-notice">${escape(extension.downloadNotice)}</span>` : ''}
         ${issueDetails(extension)}
         <div class="hero-actions">
@@ -266,37 +237,37 @@ export function pluginDocumentation({ extension, extensions, icon }) {
 export function documentation({ project, extensions, icon }) {
   // The tabs also change the executable prefix in the copyable examples.
   const executable = clients[0].example;
-  const verify = `${executable} version\n${executable} verify --bundle ./rivetin-platform.tar --tower-build 4.10.0 --plugins all`;
+  const verify = `${executable} version\n${executable} verify --bundle ./rivetin-platform.tar --tower-build 4.10.0`;
   return reader({ extensions, icon, article:`
     <article class="docs-content" data-page="/guide.html">
       <span class="section-label">Getting started</span>
       <h1 id="overview">Rivetin on CloudTower</h1>
-      <p class="docs-lead">Rivetin is in internal development. Downloads are currently unavailable. Explore the plugin catalog to see features, versions and compatibility.</p>
+      <p class="docs-lead">This guide covers Rivetin <code>${escape(project.display.version)}</code>. For the latest stable version, follow the instructions for the release marked Latest on GitHub.</p>
       <a class="text-link" href="/guide.html#plugin-guides">Browse plugin guides ${icon('arrow')}</a>
       <div class="docs-notice"><span class="note-dot"></span><div>
         <strong>Internal test coverage</strong>
-        <p>Rivetin <code>${escape(project.frameworkVersion)}</code> targets CloudTower 4.10.0. CloudTower 4.9.0 passed offline checks only.</p>
+        <p>Rivetin only supports CloudTower 4.10.0.</p>
       </div></div>
 
       <section id="compatibility">
         <span class="section-label">01 / Compatibility</span>
         <h2>Check the target server</h2>
-        <p>For the Rivetin 0.4.4 development build, fresh installs, repairs and upgrades require CloudTower 4.10.0 on Linux AMD64. Stop if the server reports another build or its version is unknown.</p>
+        <p>Fresh installs, repairs and upgrades require CloudTower 4.10.0 on Linux AMD64. Stop if the version is unknown or differs.</p>
         <p>On CloudTower 4.9, keep the existing installation, original installer, bundle, operation records and backups. Use the tools for that version to check status, diagnose issues or export configuration where supported. Back up business data volumes separately.</p>
         <p>Before rolling back, verify that the original operation records match the trusted package for that version. A full uninstall permanently deletes platform configuration and data.</p>
-        <p>Use a maintenance window and confirm CloudTower administrator and SSH access before starting.</p>
+        <p>Use a maintenance window. Confirm you can sign in with a local CloudTower ROOT account and reach the server over SSH.</p>
         <p>For an existing installation, back up plugin data separately before maintenance. Keep the previous installer, platform bundle and recovery files together.</p>
         <a class="text-link" href="#recovery">Review backup and recovery ${icon('arrow')}</a>
       </section>
 
       <section id="release-status">
-        <span class="section-label">02 / Internal builds</span>
-        <h2>Verify an internal build</h2>
-        <p>The installation steps below apply only if you already have the internal installer and its matching offline bundle.</p>
-        <p>Use <code>rivetin-cli.exe</code> on Windows AMD64 or <code>rivetin-cli</code> on macOS ARM64.</p>
-        <p>Put the installer, <code>rivetin-platform.tar</code> and its checksum file <code>rivetin-platform.tar.sha256</code> in one private, writable folder. Keep the original names and leave the archive intact.</p>
+        <span class="section-label">02 / Release files</span>
+        <h2>Verify the release files</h2>
+        <p>From the same GitHub release, download the CLI for your computer, the platform TAR and <code>SHA256SUMS</code>. Use a private, writable folder. Keep the TAR intact.</p>
+        <p>For these examples, name the local CLI copy <code>rivetin-cli.exe</code> on Windows AMD64 or <code>rivetin-cli</code> on Apple Silicon. Name the platform copy <code>rivetin-platform.tar</code>. Keep the original filenames for checksum lookup.</p>
+        <p>For optional plugins, verify the plugin collection ZIP against the same list. Extract the collection once. Put the individual ZIPs in <code>plugins/</code> beside the CLI. Keep software packages with their catalogs for deployment from the corresponding plugin.</p>
         ${clientTabs()}
-        <p>If either hash differs, stop and check the files with the build owner. Once both match, check the installer version and validate the bundle offline.</p>
+        <p>Stop if either checksum differs. If both match, check the CLI version and verify the platform offline.</p>
         ${codeBlock('Verify the offline bundle', verify, true)}
         <p>This offline check tests the bundle against <code>4.10.0</code> without contacting the server. Confirm the actual server version separately before you continue.</p>
         <details class="docs-details">
@@ -310,11 +281,11 @@ export function documentation({ project, extensions, icon }) {
 
       <section id="installation">
         <span class="section-label">03 / Installation</span>
-        <h2>Run the internal installer</h2>
+        <h2>Run the installer</h2>
         <p>Confirm the server identity through a trusted channel. By default the installer accepts self-signed certificates. Use <code>--verify-tls</code> to require a trusted certificate and <code>--ssh-hostkey</code> with the verified SSH fingerprint to pin the host key.</p>
         ${codeBlock('Open the interactive wizard', executable, true)}
         <ol class="docs-steps">
-          <li>In the Chinese menu, choose option 1 for a fresh install or 2 to repair or upgrade an existing installation. Option 3 removes Rivetin and its data.</li>
+          <li>In the Chinese menu, choose 1 for a fresh install or 2 for maintenance (the default). Option 3 completely removes Rivetin and its data. Enter 0 to exit.</li>
           <li>Enter the CloudTower address, administrator username and SSH username. Enter each password only at its hidden prompt.</li>
           <li>Choose the plugins you need. The installer finds the bundle beside the executable. If asked, select the target node, storage class and ingress class.</li>
           <li>Review the target and planned changes. Type <code>yes</code> only when ready to apply them. Wait for the installer to finish, then open the Rivetin plugin center in CloudTower to check component status.</li>
@@ -324,8 +295,9 @@ export function documentation({ project, extensions, icon }) {
       <section id="extension-workflow">
         <span class="section-label">04 / Manage extensions</span>
         <h2>Choose and configure plugins</h2>
-        <p>A fresh install enables SSH Channel and the optional plugins you selected from the internal bundle. Use the plugin center to check their status and adjust settings.</p>
+        <p>A fresh install includes SSH Channel. Optional plugins start unchecked. Select the ones you need, then check their status and permissions in the plugin center.</p>
         <p>Review the publisher, permissions, version and dependencies before installation. The target must meet the minimum framework version, framework API, exact CloudTower build and any SMTX requirements.</p>
+        <p>In maintenance, review the proposed upgrades for installed plugins. Exit the maintenance menu with 0 to release the lock.</p>
         <div class="docs-rule" id="ui-contributions">
           <strong>Check plugin settings</strong>
           <p>Confirm the plugin is enabled and its service is running if it has one. Reload the relevant CloudTower page to see its menu or actions. Access also depends on your role.</p>
@@ -336,7 +308,7 @@ export function documentation({ project, extensions, icon }) {
         <span class="section-label">05 / Updates and recovery</span>
         <h2>Protect your data before an upgrade</h2>
         <p>Pause plugin writes and back up each plugin’s own data volume. The installer backs up the framework configuration, lifecycle manager configuration and control volume during core maintenance. It keeps the latest verified set for each installation.</p>
-        <p>Choose option 2 to repair or upgrade. Maintenance preserves the enabled or disabled state of existing plugins. If the installer reports a legacy deployment, stop and plan the migration separately. A full uninstall permanently deletes data.</p>
+        <p>For repairs or upgrades, choose 2 (Maintenance) → Platform maintenance. Existing plugins retain their enabled or disabled state. If a legacy deployment is detected, stop and plan the migration separately. A full uninstall permanently deletes data.</p>
         <div class="docs-rule">
           <strong>If maintenance stops</strong>
           <p>Check the operation status before retrying. Retain the original bundle, checksum and <code>rivetin-operations</code> folder. Use <code>--resume</code> with the original operation record and bundle when instructed. Protect the folder because backups can contain credentials.</p>
@@ -344,20 +316,18 @@ export function documentation({ project, extensions, icon }) {
       </section>
 
       <section id="development">
-        <span class="section-label">06 / Development status</span>
-        <h2>Development status</h2>
-        <h3>Inside the 0.4.4 development build</h3>
-        <p>These changes are being tested on CloudTower 4.10.0. The catalog below describes Rivetin <code>${escape(project.frameworkVersion)}</code>.</p>
-        <p class="docs-rule">${escape(recoveryStatus)}</p>
+        <span class="section-label">06 / Release overview</span>
+        <h2>Release overview</h2>
+        <p>This release includes <code>${project.display.plugins.length}</code> plugins, including SSH Channel, Cluster Health and Rivia. The historical catalog below has its own versions and download policy.</p>
         <div class="docs-rule" id="plugin-resources">
           <strong>Pod status</strong>
-          <p>In FW 0.4.4-alpha.24, ROOT users with platform management access can open Pod status in a backend plugin’s settings. Check readiness, CPU and memory trends, and recent redacted logs. Only the framework reads container logs.</p>
+          <p>With platform management privileges, ROOT can open Pod status in a backend plugin’s settings to check readiness, CPU and memory trends, and recent redacted logs.</p>
         </div>
         <ul class="guide-updates">${developmentLinks(extensions, icon)}</ul>
         <h3>Extensions</h3>
         <p>The v4 preview lists <code data-catalog-v4-count>${project.extensions.length}</code> plugins.</p>
-        <a class="text-link" href="/catalog/v4/plugins.json">View the v4 preview ${icon('external')}</a>
-        <a class="text-link" href="/catalog/v4/release.json">View catalog metadata ${icon('external')}</a>
+        <a class="text-link" href="/catalog/v4/plugins.json">Historical catalog ${icon('external')}</a>
+        <a class="text-link" href="/catalog/v4/release.json">Historical catalog metadata ${icon('external')}</a>
       </section>
       ${guideIndex(extensions, icon)}
     </article>`});

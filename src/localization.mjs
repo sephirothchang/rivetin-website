@@ -66,7 +66,21 @@ for (const code of Object.keys(namedLanguages)) {
   dictionaries[code]={ ...base, locale:code, messages:{...releaseMessages(code),...base.messages},
     richMessages:{...releaseMessages(code,true),...base.richMessages} };
 }
+const releaseLabels = [
+  ['CloudTower Backup','CloudTower 备份','CloudTower バックアップ','Sauvegarde CloudTower','CloudTower-Sicherung','Резервное копирование CloudTower'],
+  ['Historical guide only. CloudTower Backup is not included in this release.','本页仅供查阅历史版本。本次发行不包含 CloudTower 备份。','過去のバージョンのガイドです。今回のリリースに CloudTower バックアップは含まれません。','Guide archivé. Cette version ne comprend pas la sauvegarde CloudTower.','Archivierter Leitfaden. Diese Version enthält die CloudTower-Sicherung nicht.','Архивное руководство. В этот выпуск не входит резервное копирование CloudTower.'],
+  ['Keep the original installer, configuration and data volumes together.','请一并保留原安装程序、配置和数据卷。','元のインストーラー、設定、データボリュームをまとめて保管してください。','Conservez ensemble le programme d’installation d’origine, la configuration et les volumes de données.','Bewahren Sie das ursprüngliche Installationsprogramm, die Konfiguration und die Datenvolumes zusammen auf.','Сохраните исходный установщик, конфигурацию и тома данных вместе.'],
+  ['For existing installations, follow the instructions for the original preview version.','已有安装请按原预览版本的说明操作。','既存の環境では、元のプレビュー版の手順に従ってください。','Pour une installation existante, suivez les instructions de la préversion d’origine.','Befolgen Sie bei bestehenden Installationen die Anleitung der ursprünglichen Vorabversion.','Для существующих установок следуйте инструкциям исходной предварительной версии.'],
+  ['Pre-release','预发布版','プレリリース','Préversion','Vorabversion','Предварительная версия'],
+  ['Stable release','稳定版','安定版','Version stable','Stabile Version','Стабильная версия'],
+  ['Latest stable','最新稳定版','最新の安定版','Dernière version stable','Aktuelle stabile Version','Последняя стабильная версия'],
+  ['Plugin version','插件版本','プラグインのバージョン','Version du plugin','Plugin-Version','Версия плагина'],
+  ['Historical catalog','历史目录','過去のカタログ','Catalogue historique','Früherer Katalog','Архивный каталог'],
+  ['Historical catalog metadata','历史目录元数据','過去のカタログのメタデータ','Métadonnées du catalogue historique','Metadaten des früheren Katalogs','Метаданные архивного каталога']
+];
 for (const pack of Object.values(dictionaries)) {
+  const column=Object.keys(namedLanguages).indexOf(pack.locale);
+  for (const row of releaseLabels) pack.messages[row[0]]=row[column];
   for (const {name} of guideCopy) pack.labels[name+' — Rivetin']=pack.messages[name]+' — Rivetin';
 }
 

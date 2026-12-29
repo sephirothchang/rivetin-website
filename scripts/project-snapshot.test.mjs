@@ -69,7 +69,7 @@ test('an explicit preview review is pinned to the source commit and catalog dige
   }
 });
 
-test('both languages show preview versions and metadata without distributing packages', async () => {
+test('current release and historical catalog remain separate in both languages', async () => {
   const { readFile } = await import('node:fs/promises');
   const project = JSON.parse(await readFile(new URL('../src/project-state.json', import.meta.url), 'utf8'));
   const { pages, extensions, guideExtensions } = await import('../src/site-v2.mjs');
@@ -81,18 +81,20 @@ test('both languages show preview versions and metadata without distributing pac
   assert.equal(project.frameworkVersion,project.candidateRelease.version);
   assert.equal(project.publicInstallerAvailable,false);
   assert.equal(project.candidateRelease.currentDeployment,project.candidateRelease.status==='preview'?'test-environment':'unverified');
-  assert.match(chineseHtml(home), /开发预览/u);
+  const {display}=await import('../src/extension-copy.mjs');
+  assert.ok(chineseHtml(home).includes(display.version.includes('-rc.') ? '预发布版' : '稳定版'));
+  assert.ok(home.includes('v'+display.version));
   assert.doesNotMatch(chineseHtml(home), /内部测试|暂未开放下载/u);
   assert.ok(home.includes('Built around<br>the work you do.'));
   assert.match(chineseHtml(home), /独立开发<br>为实用而生/u);
-  assert.ok(guide.includes(project.frameworkVersion));
-  assert.match(chineseHtml(guide), /暂不开放下载/u);
+  assert.ok(guide.includes(display.version));
+  assert.ok(chineseHtml(guide).includes('SHA256SUMS'));
   for (const page of [home, guide, chineseHtml(home), chineseHtml(guide)]) {
     assert.match(page, /href="\/catalog\/v4\/plugins\.json"/u);
     assert.doesNotMatch(page, /\/downloads\/|\/releases\/download\/|data-current-download|<a\b[^>]*\sdownload[\s=>]/iu);
   }
   const catalog = JSON.parse(await readFile(new URL('../public/catalog/v4/plugins.json', import.meta.url),'utf8'));
-  assert.deepEqual(extensions.map(e=>e.id).sort(),catalog.plugins.map(e=>e.id).sort());
+  assert.deepEqual(extensions.map(e=>e.id).sort(),display.plugins.map(e=>e.id).sort());
   const topologyDialog = home.match(/<dialog[^>]*id="detail-topology"[\s\S]*?<\/dialog>/u)?.[0];
   assert.ok(topologyDialog?.includes('href="/docs/plugins/network-topology.html"'));
   assert.match(chineseHtml(topologyDialog),/网络拓扑可视化编辑[\s\S]*下载插件/u);
@@ -101,10 +103,9 @@ test('both languages show preview versions and metadata without distributing pac
   assert.equal(new Set(extensions.map(e=>e.id)).size,extensions.length);
   for(const e of extensions) {
     assert.equal(e.preview.version,e.version);
-    assert.equal(e.preview.status,'draft');
-    assert.equal(e.preview.downloadPath,null);
-    assert.equal(e.preview.sha256,null);
-    assert.deepEqual(e.preview.compatibility.towerBuilds,e.declaredTowerBuilds);
+    assert.equal(e.preview.downloadPath,undefined);
+    assert.equal(e.preview.sha256,undefined);
+    assert.deepEqual(e.preview.compatibility.towerBuilds,['4.10.0']);
     assert.ok(home.includes(e.preview.version));
     const url='docs/plugins/'+e.id.replace(/^rivetin-/u,'')+'.html';
     assert.ok(home.includes('href="/'+url+'"'));
@@ -124,14 +125,13 @@ test('both languages show preview versions and metadata without distributing pac
   for(const page of [home,guide]) {
     assert.doesNotMatch(page,/[A-Z]:[\\/]|\.local[\\/]|\.private\.json|scopeId|hostId=|\.rivetin\.json/u);
   }
-  assert.match(guide,/4\.9\.0 passed offline checks only/u);
-  assert.ok(guide.includes('fresh installs, repairs and upgrades require CloudTower 4.10.0'));
-  assert.ok(chineseHtml(guide).includes('4.10.0 上新装、修复或升级'));
-  assert.ok(chineseHtml(guide).includes('使用 CloudTower 4.9 时，请保留已有安装'));
-  assert.match(guide,/targets CloudTower 4\.10\.0/u);
+  assert.ok(guide.includes('Rivetin only supports CloudTower 4.10.0.'));
+  assert.ok(chineseHtml(guide).includes('Rivetin 仅适配 CloudTower 4.10.0。'));
+  assert.ok(guide.includes('data-catalog-v4-count>'+catalog.plugins.length+'</code>'));
+  assert.ok(guide.includes('Fresh installs, repairs and upgrades require CloudTower 4.10.0'));
   assert.ok(guide.includes('Rivetin/installer/CLI/rust/build.sh'));
   assert.ok(guide.includes('--ssh-hostkey') && guide.includes('--verify-tls'));
-  assert.match(chineseHtml(guide),/4\.9\.0 仅通过离线校验/u);
+  assert.doesNotMatch(chineseHtml(guide),/4\.9\.0 仅通过离线校验/u);
 });
 
 test('current source snapshot accepts new framework prerelease while preserving historical record',()=>{

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { validReleaseVersion } from './release-version.mjs';
 
@@ -9,28 +9,22 @@ const [root, option] = process.argv.slice(2);
 if (!root || (option && option !== '--write')) throw Error('Expected a Rivetin-Plugins directory and optional --write');
 const readJson = async file => JSON.parse(await readFile(file, 'utf8'));
 const rows = {};
-for (const dir of (await readdir(root, {withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name,'en'))) {
-  if (!dir.isDirectory() || !dir.name.startsWith('rivetin-')) continue;
-  const file = name => path.join(root, dir.name, name);
-  const release = await readJson(file('release.json')).catch(error => {
-    if (error.code !== 'ENOENT') throw error;
-  });
-  if (!release) continue;
-  assert.equal(typeof release.visible, 'boolean', dir.name);
-  if (!release.visible) continue;
-  const { id, version, compatibility } = await readJson(file('rivetin.json'));
-  const { frameworkMinVersion, towerBuilds } = compatibility;
-  assert.equal(id, dir.name);
-  assert.match(id, /^rivetin-[a-z0-9]+(?:-[a-z0-9]+)*$/u);
-  assert.ok(validReleaseVersion(version) && validReleaseVersion(frameworkMinVersion), id);
-  assert.ok(Array.isArray(towerBuilds) && towerBuilds.length && towerBuilds.every(build=>/^\d+\.\d+\.\d+$/u.test(build)), id);
-  rows[id] = {version, compatibility:{frameworkMinVersion, towerBuilds}};
+const display=await readJson(new URL('../src/prerelease.json',import.meta.url));
+for (const plugin of display.plugins) {
+  const {id,version,compatibility} = await readJson(path.join(root,plugin.id,'rivetin.json'));
+  assert.equal(id,plugin.id);
+  assert.equal(version,plugin.version,id);
+  assert.ok(validReleaseVersion(version),id);
+  assert.equal(compatibility.frameworkApi,plugin.frameworkApi,id);
+  assert.equal(compatibility.frameworkMinVersion,plugin.compatibility.frameworkMinVersion,id);
+  assert.deepEqual(plugin.compatibility.towerBuilds,['4.10.0'],id);
+  assert.ok(compatibility.towerBuilds.includes('4.10.0'),id);
+  rows[id]={version,compatibility:plugin.compatibility};
 }
 assert.ok(Object.keys(rows).length, 'No visible plugins found');
 const snapshot = new URL('../src/guide-versions.json', import.meta.url);
 if (option === '--write') {
-  const entries = Object.entries(rows).map(([key, value]) => '  '+JSON.stringify(key)+': '+JSON.stringify(value));
-  await writeFile(snapshot, '{\n'+entries.join(',\n')+'\n}\n');
+  await writeFile(snapshot, JSON.stringify(rows,null,2)+'\n');
 } else {
   assert.deepEqual(await readJson(snapshot), rows, 'Review the plugin guide versions and compatibility');
 }

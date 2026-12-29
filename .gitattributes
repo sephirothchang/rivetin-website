@@ -3,3 +3,8 @@
 public/catalog/** -text
 catalog-integrity.json -text
 catalog-release-ledger.json -text
+src/prerelease.json text eol=lf
+src/guide-versions.json text eol=lf
+# Public assets compared byte for byte in clean Windows and Pages builds.
+src/mark.svg text eol=lf
+src/fonts/noto-sans-sc-OFL.txt text eol=lf

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { attachProjectState, extensionCopy } from '../src/extension-copy.mjs';
+import { attachProjectState, extensionCopy, display } from '../src/extension-copy.mjs';
 import { troubleshooting } from '../src/troubleshooting.mjs';
 import { guideExtensions } from '../src/site-v2.mjs';
 
@@ -135,11 +135,15 @@ const home = await document('index.html');
 const h = home.window.document;
 const visibleRows = () => [...h.querySelectorAll('.extension-row')].filter(row=>!row.hidden);
 assert.ok(extensionCopy.length>0);
-assert.equal(catalog.plugins.length,extensionCopy.length);
+assert.equal(catalog.plugins.length,state.extensions.length);
+assert.ok(catalog.plugins.every(p=>p.status==='draft' && p.downloadPath===null && p.sha256===null));
+assert.equal(display.plugins.length,extensionCopy.length);
+const stageLabel=display.version.includes('-rc.')?'Pre-release':'Stable release';
 assertPreviewOnly(h);
 assert.ok(h.querySelector('.hero .button[href="#extensions"]'));
-assert.equal(h.querySelector('.preview-status').textContent.trim(),'Developer preview');
-assert.equal(h.querySelectorAll('.hero code, #downloads code').length,0);
+assert.equal(h.querySelector('.preview-status span').textContent.trim(),stageLabel);
+assert.equal(h.querySelector('.hero .preview-status code').textContent,'v'+display.version);
+if(display.version.includes('-rc.')) assert.equal(h.querySelector('.hero .stable-status code').textContent,'v'+state.frameworkVersion);
 assert.deepEqual([...h.querySelectorAll('main > section')].map(section=>section.id||section.classList[0]),
   ['hero','platform','downloads','extensions','get-started','community-section']);
 assert.match(h.querySelector('.hero-side p').textContent,/make your SmartX infrastructure easier to manage/u);
@@ -153,13 +157,13 @@ for (const scope of ['.main-nav', '.mobile-menu', '.footer']) {
 assert.equal(h.querySelectorAll('#downloads [data-component]').length,4);
 assert.equal(h.querySelectorAll('#downloads .component-role').length,4);
 assert.doesNotMatch(h.querySelector('main').textContent,/internal testing|currently unavailable|public v4 catalog lists/iu);
-assert.equal(h.querySelector('#extensions .section-heading p').textContent,'Practical additions for everyday management.');
+assert.deepEqual([...h.querySelectorAll('#extensions .library-version code')].map(node=>node.textContent),['v'+display.version,'CloudTower 4.10.0']);
 assert.deepEqual([...h.querySelectorAll('#get-started h3')].map(h3=>h3.textContent),
   ['Check compatibility','Install the framework','Make it your own','Create your own plugin']);
 assert.equal(h.querySelectorAll('#get-started .start-steps li').length,4);
 assert.ok(h.querySelector('a[href="/catalog/v4/plugins.json"]'));
 assert.ok(h.querySelector('a[href="/catalog/v4/release.json"]'));
-assert.equal(h.querySelector('.filter[data-filter="all"] span').textContent,String(catalog.plugins.length));
+assert.equal(h.querySelector('.filter[data-filter="all"] span').textContent,String(extensionCopy.length));
 passed.push('original introduction, component roles, public catalog and getting started in reading order');
 
 // Simulate the different heading heights without relying on browser layout in JSDOM.
@@ -228,7 +232,7 @@ for(const button of components) {
 passed.push('four platform cards open the matching detail dialog, focus its close button and link to a guide');
 
 const downloads = [...h.querySelectorAll('.download-button')];
-assert.equal(downloads.length, 3+catalog.plugins.length);
+assert.equal(downloads.length, 3+extensionCopy.length);
 assert.deepEqual(downloads.slice(0,3).map(button=>button.textContent.trim()),
   ['Download Windows CLI','Download macOS CLI','Download offline bundle']);
 const startUrl = home.window.location.href;
@@ -282,16 +286,13 @@ for(const button of h.querySelectorAll('[data-extension]')) {
   assert.ok(h.getElementById(dialog.getAttribute('aria-labelledby')));
   assert.equal(dialog.querySelectorAll('.capability-list li').length,3);
   const copy = extensionCopy.find(item=>item.key===button.dataset.extension);
-  const draft = catalog.plugins.find(plugin => plugin.id===copy.id);
-  assert.equal(draft.status,'draft');
-  assert.equal(draft.downloadPath,null);
-  assert.equal(draft.sha256,null);
+  const draft = display.plugins.find(plugin => plugin.id===copy.id);
   assert.equal(draft.version,copy.reviewedVersion);
   assert.equal(h.querySelector(`#extension-${copy.key} .extension-name code`).textContent,'v'+draft.version);
   assert.deepEqual([...dialog.querySelectorAll('.extension-facts code')].map(code=>code.textContent),
     [draft.version,draft.compatibility.frameworkMinVersion,draft.compatibility.towerBuilds.join(', ')]);
   assert.equal(button.getAttribute('aria-controls'),dialog.id);
-  assert.equal(dialog.querySelector('.badge').textContent,'Developer preview');
+  assert.equal(dialog.querySelector('.badge').textContent,stageLabel);
   const guide = dialog.querySelector('a.plugin-guide');
   assert.equal(guide.getAttribute('href'),pluginPath(copy.id));
   assert.equal(guide.textContent.trim(),'Read the plugin guide');
@@ -347,7 +348,7 @@ for (const item of guideExtensions) {
   const selected=[...doc.querySelectorAll('.plugin-sidebar [aria-current=page]')];
   assert.deepEqual(selected.map(link=>link.pathname),activeGuides.includes(item)?[url]:[]);
   const {version,compatibility}=item.development??item.preview;
-  assert.equal(doc.querySelector('.extension-facts dt').textContent,item.development?'Development build':'Preview version');
+  assert.equal(doc.querySelector('.extension-facts dt').textContent,item.development?'Plugin version':'Preview version');
   assert.deepEqual([...doc.querySelectorAll('.extension-facts code')].map(el=>el.textContent),
     [version,compatibility.frameworkMinVersion,compatibility.towerBuilds.join(', ')]);
   if (item.key==='policy') {
@@ -552,7 +553,7 @@ d.querySelector('[data-os="1"]').dispatchEvent(new docs.window.KeyboardEvent('ke
 assert.ok(allCommandsUse('.\\rivetin-cli.exe'));
 assert.equal(d.querySelector('[role="tab"][aria-selected="true"]').textContent,'Windows');
 assert.equal(d.activeElement,d.querySelector('[data-os="0"]'));
-assert.ok(cliBlocks.some(code=>code.textContent.includes('verify --bundle ./rivetin-platform.tar --tower-build 4.10.0 --plugins all')));
+assert.ok(cliBlocks.some(code=>code.textContent.includes('verify --bundle ./rivetin-platform.tar --tower-build 4.10.0')));
 assert.ok(d.getElementById('panel-0').querySelector('code').textContent.includes('Get-FileHash'));
 assert.ok(d.getElementById('panel-1').querySelector('code').textContent.includes('shasum -a 256'));
 assert.ok([...d.querySelectorAll('.code-block code')].some(code=>code.textContent.startsWith('bash Rivetin/installer/CLI/rust/build.sh')));
@@ -574,7 +575,7 @@ assert.equal(docs.window.getSelection().toString(),cliBlocks[0].textContent);
 passed.push('unavailable clipboard selects the command text');
 docs.window.close();
 
-const drifted = structuredClone(state);
+const drifted = structuredClone({extensions:display.plugins});
 drifted.extensions[0].version = '9.9.9';
 assert.throws(()=>attachProjectState(drifted),/Review website copy/u);
 passed.push('a changed source version requires copy review');
@@ -594,10 +595,10 @@ assert.equal(bh.documentElement.lang,'zh-CN');
 assertPreviewOnly(bh);
 assert.match(bh.querySelector('.hero-side p').textContent,/SmartX 基础设施.*模块化平台/u);
 assert.equal(bh.querySelector('#platform .section-label').textContent,'为什么选择 Rivetin');
-assert.equal(bh.querySelector('.preview-status').textContent.trim(),'开发预览');
+assert.equal(bh.querySelector('.preview-status span').textContent.trim(),languageData.messages[stageLabel]);
 assert.equal(bh.querySelector('.community-section h2').textContent,'独立开发为实用而生');
 assert.equal(primaryDownload.querySelector('[role=status]').textContent,'暂不可用');
-assert.ok([...bh.querySelectorAll('.extension-dialog[id^="detail-"] .badge')].every(item=>item.textContent==='开发预览'));
+assert.ok([...bh.querySelectorAll('.extension-dialog[id^="detail-"] .badge')].every(item=>item.textContent===languageData.messages[stageLabel]));
 for (const dialog of bh.querySelectorAll('.extension-dialog[id^="detail-"]')) {
   assert.equal(dialog.querySelector('.plugin-guide').textContent.trim(),'阅读插件指南');
   const btn = dialog.querySelector('.download-button');
@@ -687,7 +688,7 @@ for (const code of [...packs.keys(),'en','fr','ru','en']) {
   const pack=packs.get(code);
   const local=value=>pack?.messages[value]??value;
   assert.equal(page.title,local(pageTitle));
-  assert.equal(page.querySelector('.preview-status').textContent.trim(),local('Developer preview'));
+  assert.equal(page.querySelector('.preview-status span').textContent.trim(),local(stageLabel));
   assert.equal(page.querySelector('.save-setting text').textContent,local('Save'));
   assert.equal(page.querySelector('.result-count').textContent,(pack?.ui.count[new Intl.PluralRules(code).select(managementCount)]??pack?.ui.count.other??'{n} extensions').replace('{n}',String(managementCount)));
   assert.equal(page.querySelectorAll('.extension-row:not([hidden])').length,managementCount);

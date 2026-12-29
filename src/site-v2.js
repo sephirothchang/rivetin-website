@@ -1,3 +1,17 @@
+// Keep old extension bookmarks usable without adding retired entries to current filters.
+if (location.pathname==='/' || location.pathname==='/index.html') {
+  const bookmarks = new Map([
+    ['#extension-backup','/docs/plugins/cloudtower-backup.html'],
+    ['#extension-inspection','/docs/plugins/auto-inspection.html'],
+    ['#extension-policy','/docs/plugins/security-policy-converter.html']
+  ]);
+  function openHistoricalGuide() {
+    const guide=bookmarks.get(location.hash);
+    if (guide && !document.getElementById(location.hash.slice(1))) location.replace(guide);
+  }
+  openHistoricalGuide();
+  window.addEventListener('hashchange',openHistoricalGuide);
+}
 const languageLink = document.querySelector('[data-language-switch]');
 const picker = languageLink.closest('.language-picker');
 const languageMenu = picker.querySelector('.language-menu');

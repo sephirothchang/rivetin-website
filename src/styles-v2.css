@@ -839,3 +839,11 @@ body:has(.dev-zoom[open]) {overflow:hidden}
   .dev-article h2 {font-size:22px}
   .dev-zoom {padding:5px}
 }
+
+.release-strip {display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1.25rem;margin-top:20px}
+.release-strip .preview-status,.stable-status {display:inline-flex;align-items:center;gap:7px;margin:0;font-size:12px}
+.stable-status,.library-version {color:#52606b}
+.release-strip code,.library-version code {font:inherit;font-variant-numeric:tabular-nums}
+.library-version {font-size:14px;line-height:1.7}
+.library-version>span,.library-version code:first-of-type {color:#15191d;font-weight:600}
+@media(max-width:540px){.release-strip{gap:.25rem .9rem}.library-version{font-size:13px}}

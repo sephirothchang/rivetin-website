@@ -2,14 +2,10 @@ import { developerGuide } from './developers.mjs';
 import { cloudDiagram } from './cloud-diagram.mjs';
 import { componentDiagram } from './component-diagrams.mjs';
 import { readFileSync } from 'node:fs';
-import { attachProjectState, attachGuideVersions } from './extension-copy.mjs';
-import { selectPluginReleases } from './catalog-releases.mjs';
+import { attachProjectState, attachGuideVersions, display } from './extension-copy.mjs';
 import { documentation, pluginDocumentation, pluginGuidePath, buildNotice, listsTarget } from './documentation.mjs';
-import { publicCatalogState } from '../scripts/catalog-files.mjs';
-import { fileURLToPath } from 'node:url';
 
 const project = JSON.parse(readFileSync(new URL('./project-state.json', import.meta.url), 'utf8'));
-const catalogState=await publicCatalogState(fileURLToPath(new URL('../',import.meta.url)));
 const repository = 'https://github.com/sephirothchang/rivetin-website';
 const paths = {
   lifecycle: '<path d="M20 10a8 8 0 0 0-13-4L4 9m0-5v5h5M4 14a8 8 0 0 0 13 4l3-3m0 5v-5h-5"/>',
@@ -35,7 +31,10 @@ const icon = (name, css = '') => `<svg class="icon ${css}" viewBox="0 0 24 24" f
 const mark = '<svg class="brand-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none"><circle cx="10" cy="8.8" r="2.85" fill="#FF5216"/><path d="M10 16.35V27.8M17.55 8.4H20.2a5.75 5.75 0 0 1 0 11.5h-2.65M20.2 19.9 26 27.8" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const brand = `<span class="brand">${mark}<span>Rivetin</span></span>`;
 
-export const extensions = attachProjectState(project).map(extension=>({...extension,...selectPluginReleases(extension.id,catalogState,project.frameworkVersion)}));
+const candidate = display.version.includes('-rc.');
+const releaseLabel = candidate ? 'Pre-release' : 'Stable release';
+const latest = candidate ? project.frameworkVersion : display.version;
+export const extensions = attachProjectState({extensions:display.plugins}).map(item=>({...item,preview:item}));
 export const guideExtensions = attachGuideVersions(extensions);
 
 function head(title, description, page = 'index.html') {
@@ -135,7 +134,7 @@ const features = [
   {
     id:'compatibility', title:"Version-aware by design",
     summary:"Check the exact CloudTower build and framework requirements before an extension can run.",
-    detail:"Check the platform first. Starting with Rivetin 0.4.4, only CloudTower 4.10 is supported. The current development build requires 4.10.0.",
+    detail:"Rivetin only supports CloudTower 4.10.0.",
     example:"Checking an upgrade",
     note:"Then check each plugin and its dependencies. An older package may list additional builds that the current platform no longer supports.",
     href:'/guide.html#compatibility', link:'Check compatibility',
@@ -186,7 +185,7 @@ function featureDialogs() {
 }
 
 function footer() {
-  return `<footer class="footer"><div class="container"><div class="footer-top"><div class="footer-brand"><a href="/index.html" aria-label="Rivetin home">${brand}</a><p>Small extensions.<br>A better CloudTower.</p></div><div class="footer-column"><h3>Project</h3><a href="/index.html#platform">Why Rivetin</a><a href="/index.html#downloads">Components</a><a href="/index.html#extensions">Extensions</a><a href="/index.html#get-started">Getting started</a><a href="/guide.html#development">Development status</a></div><div class="footer-column"><h3>Resources</h3><a href="/guide.html">Documentation</a><a href="/developers.html">Developers</a><a href="/guide.html#compatibility">Compatibility</a><a href="${repository}" target="_blank" rel="noopener noreferrer">Website repository ${icon('external')}</a></div></div><div class="footer-bottom"><span>© 2026 Rivetin · Apache-2.0</span><p>Independent community project. Not affiliated with or endorsed by SmartX.</p><a href="https://rivetin.dev">rivetin.dev ${icon('external')}</a></div></div></footer>`;
+  return `<footer class="footer"><div class="container"><div class="footer-top"><div class="footer-brand"><a href="/index.html" aria-label="Rivetin home">${brand}</a><p>Small extensions.<br>A better CloudTower.</p></div><div class="footer-column"><h3>Project</h3><a href="/index.html#platform">Why Rivetin</a><a href="/index.html#downloads">Components</a><a href="/index.html#extensions">Extensions</a><a href="/index.html#get-started">Getting started</a><a href="/guide.html#development">Release overview</a></div><div class="footer-column"><h3>Resources</h3><a href="/guide.html">Documentation</a><a href="/developers.html">Developers</a><a href="/guide.html#compatibility">Compatibility</a><a href="${repository}" target="_blank" rel="noopener noreferrer">Website repository ${icon('external')}</a></div></div><div class="footer-bottom"><span>© 2026 Rivetin · Apache-2.0</span><p>Independent community project. Not affiliated with or endorsed by SmartX.</p><a href="https://rivetin.dev">rivetin.dev ${icon('external')}</a></div></div></footer>`;
 }
 
 // Preview controls have no URL. Only the two catalog documents are linked.
@@ -303,7 +302,7 @@ function gettingStarted() {
       <a class="button button-dark" href="/guide.html">Read the installation guide ${icon('arrow')}</a>
     </div>
     <ol class="start-steps">
-      <li><span>01</span><div><h3>Check compatibility</h3><p>Rivetin 0.4.4 is in development. Install or upgrade only on CloudTower 4.10.0.</p></div></li>
+      <li><span>01</span><div><h3>Check compatibility</h3><p>Rivetin only supports CloudTower 4.10.0.</p></div></li>
       <li><span>02</span><div><h3>Install the framework</h3><p>Use the portable CLI and keep recovery information close.</p></div></li>
       <li><span>03</span><div><h3>Make it your own</h3><p>Configure an extension, review its scope, then enable it.</p></div></li>
       <li><span>04</span><div><h3>Create your own plugin</h3><p>Turn a routine task into a CloudTower extension with the Rivetin SDK.</p><a class="text-link" href="/developers.html">Plugin developer guide ${icon("arrow")}</a></div></li>
@@ -316,10 +315,10 @@ function dialogs() {
     const {version, compatibility} = e.preview;
     return `<dialog class="extension-dialog" id="detail-${e.key}" aria-labelledby="dialog-title-${e.key}" aria-describedby="dialog-copy-${e.key}">
       <div class="dialog-content"><button class="dialog-close" aria-label="Close details">×</button>
-        <span class="dialog-icon">${icon(e.icon)}</span><span class="badge">Developer preview</span>
+        <span class="dialog-icon">${icon(e.icon)}</span><span class="badge">${releaseLabel}</span>
         <h2 id="dialog-title-${e.key}">${e.name}</h2><code>${e.id}</code>
         <dl class="extension-facts">
-          <div><dt>Preview version</dt><dd><code>${version}</code></dd></div>
+          <div><dt>Plugin version</dt><dd><code>${version}</code></dd></div>
           <div><dt>Minimum Rivetin</dt><dd><code>${compatibility.frameworkMinVersion}</code></dd></div>
           <div><dt>CloudTower builds</dt><dd><code>${compatibility.towerBuilds.join(', ')}</code></dd></div>
         </dl>
@@ -340,7 +339,7 @@ function library() {
     <div class="extension-title">${icon(e.icon)}
       <div class="extension-name">
         <h3>${e.name}</h3>
-        <span><code>v${e.preview.version}</code> · <span>Preview</span>${listsTarget(e.preview.compatibility) ? '' : ` · <code>CloudTower ${e.preview.compatibility.towerBuilds.join(', ')}</code>`}</span>
+        <span><code>v${e.preview.version}</code> · <span>${releaseLabel}</span>${listsTarget(e.preview.compatibility) ? '' : ` · <code>CloudTower ${e.preview.compatibility.towerBuilds.join(', ')}</code>`}</span>
       </div>
     </div>
     <p>${e.description}</p>
@@ -350,7 +349,7 @@ function library() {
   return `<section class="extensions-section container" id="extensions">
     <div class="section-heading">
       <div><span class="section-label">The extension library</span><h2>Built around<br>the work you do.</h2></div>
-      <p>Practical additions for everyday management.</p>
+      <div class="library-version"><span>${releaseLabel}</span> <code>v${display.version}</code><br><code>CloudTower 4.10.0</code></div>
     </div>
     <div class="extension-toolbar">
       <div class="filters" role="group" aria-label="Filter extensions">
@@ -365,8 +364,8 @@ function library() {
     <div class="catalog-preview">
       <p>Open an extension to see its features and CloudTower requirements.</p>
       <div class="hero-actions">
-        <a class="text-link" href="/catalog/v4/plugins.json">Plugin catalog ${icon('external')}</a>
-        <a class="text-link" href="/catalog/v4/release.json">Catalog metadata ${icon('external')}</a>
+        <a class="text-link" href="/catalog/v4/plugins.json">Historical catalog ${icon('external')}</a>
+        <a class="text-link" href="/catalog/v4/release.json">Historical catalog metadata ${icon('external')}</a>
       </div>
     </div>
   </section>`;
@@ -383,7 +382,10 @@ function home() {
           <a class="button button-dark" href="#extensions">Explore extensions ${icon('arrow')}</a>
           <a class="text-link" href="/guide.html">Read the docs ${icon('external')}</a>
         </div>
-        <span class="preview-status"><i></i> Developer preview</span>
+        <div class="release-strip">
+          <span class="preview-status"><i></i><span>${releaseLabel}</span> <code>v${display.version}</code></span>
+          ${candidate ? `<span class="stable-status"><span>Latest stable</span> <code>v${latest}</code></span>` : ''}
+        </div>
       </div>
     </div>
     <div class="hero-art">${cloudDiagram(paths)}</div>
@@ -396,7 +398,7 @@ function home() {
 }
 
 function guide() {
-  return `${head('Documentation — Rivetin','Rivetin compatibility, project status and extension reference for CloudTower.','guide.html')}<body>${header(true)}${documentation({project,extensions:guideExtensions,icon})}${footer()}</body></html>`;
+  return `${head('Documentation — Rivetin','Rivetin compatibility, project status and extension reference for CloudTower.','guide.html')}<body>${header(true)}${documentation({project:{...project,display},extensions:guideExtensions,icon})}${footer()}</body></html>`;
 }
 
 function pluginGuide(extension) {

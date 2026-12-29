@@ -61,7 +61,7 @@ const original = [
     key: 'topology', id: 'rivetin-network-topology', reviewedVersion: '0.2.0-alpha.23',
     name: 'Network Topology Editor', enhancement: 'Networking', category: 'infrastructure', icon: 'topology',
     status: 'Preview release',
-    downloadNotice: 'No public download',
+    downloadNotice: 'Included in the optional plugin collection.',
     description: 'Plan network changes on a cluster blueprint and check for conflicts.',
     capabilities: [
       'Drag a VM adapter to the virtual network you want it to join.',
@@ -75,7 +75,7 @@ const original = [
     ],
     detail: 'Management and storage networks, the Default network configuration and system VMs are read-only. You can still edit eligible workload networks on the same virtual switch.',
     requirements: 'Live changes require the Rivetin Runtime and a service account with write access. Switching link modes can interrupt traffic. Schedule a maintenance window.',
-    validation: 'We tested blueprint editing on two clusters in CloudTower 4.10.0. For this build, we tested applying changes and rolling them back only with a simulated CloudTower.',
+    validation: 'Previous checks covered blueprint editing on two CloudTower 4.10.0 clusters. Applying and rolling back changes was tested only with a simulated CloudTower. Validate the plan in your own environment before making changes.',
   },
   {
     key: 'ransomware', id: 'rivetin-ransomware-protection', reviewedVersion: '0.2.0-alpha.2',
@@ -181,9 +181,9 @@ const original = [
   },
 ];
 
-// Derive the active subset from the reviewed website input, never by directory order.
-const state = JSON.parse(readFileSync(new URL('./project-state.json',import.meta.url)));
-const reviewed = state.copyVersions ?? Object.fromEntries(original.map(item=>[item.id,item.reviewedVersion]));
+// The selected release and the historical marketplace are different inventories.
+export const display = JSON.parse(readFileSync(new URL('./prerelease.json',import.meta.url)));
+const reviewed = Object.fromEntries(display.plugins.map(p=>[p.id,p.version]));
 export const extensionDefinitions = [...original,...additions];
 export const extensionCopy = extensionDefinitions.filter(item=>Object.hasOwn(reviewed,item.id))
   .map(item=>({...item,reviewedVersion:reviewed[item.id]}));
@@ -202,8 +202,16 @@ const former = new Map(JSON.parse(raw).plugins
   .filter(row=>formerIds.includes(row.id) && row.status==='draft')
   .map(({id,version,compatibility})=>[id,{version,compatibility}]));
 if (former.size!==formerIds.length) throw Error('Missing historical plugin guide metadata');
-export const guideCopy = extensionDefinitions.filter(item =>
-  Object.hasOwn(guideVersions,item.id) || Object.hasOwn(reviewed,item.id) || former.has(item.id))
+// Preserve the guide for alpha.35 independently of the older v4 draft.
+const archivedBackup = {
+  key:'backup', id:'rivetin-cloudtower-backup', icon:'lifecycle', name:'CloudTower Backup',
+  description:'Historical guide only. CloudTower Backup is not included in this release.',
+  steps:['Keep the original installer, configuration and data volumes together.'],
+  detail:'For existing installations, follow the instructions for the original preview version.',
+  preview:{version:'0.2.0-alpha.35',compatibility:{frameworkMinVersion:'0.4.4-alpha.42',towerBuilds:['4.10.0']}},
+};
+export const guideCopy = [...extensionDefinitions, archivedBackup].filter(item =>
+  Object.hasOwn(reviewed,item.id) || former.has(item.id) || item===archivedBackup)
   .map(item=>former.has(item.id) ? {...item,preview:former.get(item.id)} : item);
 for (const id of [...Object.keys(guideVersions),...formerIds]) {
   if (!guideCopy.some(item=>item.id===id)) throw Error('Missing plugin guide copy for '+id);

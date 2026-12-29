@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml"><img src="https://github.com/sephirothchang/rivetin-website/actions/workflows/deploy-pages.yml/badge.svg?branch=main" alt="Website deployment"></a>
-  <img src="https://img.shields.io/badge/Rivetin_0.4.4_dev-CloudTower_4.10.0-536d82?style=flat-square" alt="Rivetin 0.4.4 development target is CloudTower 4.10.0">
+  <img src="https://img.shields.io/badge/Rivetin_0.4.4--rc.1-CloudTower_4.10.0-536d82?style=flat-square" alt="Rivetin 0.4.4-rc.1 target is CloudTower 4.10.0">
   <img src="https://img.shields.io/badge/Framework_API-1-536d82?style=flat-square" alt="Framework API 1">
 </p>
 
@@ -25,11 +25,9 @@ Rivetin is an independent extension platform for CloudTower. It brings host term
 
 ## Plugin guides
 
-Starting with Rivetin 0.4.4, only CloudTower 4.10 is supported. The current development build requires exactly 4.10.0 for installation and upgrades. Keep existing 4.9 installations, original tools, operation records and backups. Use available diagnostics and configuration export, back up business data volumes separately and verify the matching trusted package before rollback. A full uninstall permanently deletes platform configuration and data. The guide index shows packages that list 4.10.0. Older guides remain available by direct link. The catalog retains the original preview metadata.
+The [extension library](https://rivetin.dev/#extensions) and [plugin guides](https://rivetin.dev/guide.html#plugin-guides) show the 13 plugins in Rivetin 0.4.4-rc.1, including SSH Channel and Rivia. This pre-release supports CloudTower 4.10.0 only. The latest stable release remains 0.4.2.
 
-[Plugin guides](https://rivetin.dev/guide.html#plugin-guides) lists the current development plugins. Select a plugin for instructions, version requirements and troubleshooting. The sidebar and the directory use the same list. Catalog entries keep their own preview versions and links.
-
-Run `node scripts/guide-versions.mjs <Rivetin-Plugins>` against the plugin source directory to check the list. Add `--write` to refresh `src/guide-versions.json` after reviewing the visible plugins. Check the instructions and translations against each affected version before publishing. This command leaves the catalog and downloads untouched.
+[Cluster Health](https://rivetin.dev/docs/plugins/skyline-health.html) now manages automated inspections. The [former plugin guide](https://rivetin.dev/docs/plugins/auto-inspection.html) explains migration. The historical catalog and the [Security Policy Converter guide](https://rivetin.dev/docs/plugins/security-policy-converter.html) remain available separately. Neither Security Policy Converter nor [CloudTower Backup](https://rivetin.dev/docs/plugins/cloudtower-backup.html) ships in this release.
 
 ## Plugin developer guide
 
@@ -42,6 +40,17 @@ For editorial changes, update both editions together. After a clean production b
 Run `node scripts/import-developer-guide.mjs <offline.html>` to compare the full edition against dist. Only for a reviewed replacement, append `--import <reviewed-sha256>` to import its data and figures. Rebuild, run `python scripts/guide-fonts.py`, then check content and interactions before release. Keep shared chapter IDs stable and map any moved sections in redirects.
 
 ## Sync a release
+
+The release workflow sends the reviewed RC or stable version, full source commit and selected plugin metadata. The display input contains `version`, `commit` and `plugins[]`. Each entry carries its own `id`, `version`, `frameworkApi` and `compatibility` with `frameworkMinVersion` and the supported `towerBuilds`.
+
+```sh
+node scripts/sync-prerelease.mjs plan --input display.json
+node scripts/sync-prerelease.mjs sync --input display.json
+node scripts/sync-prerelease.mjs check --input display.json
+node scripts/guide-versions.mjs ../rivetin/Rivetin-Plugins
+```
+
+Use `--input -` for stdin. Only `sync` writes `src/prerelease.json` and `src/guide-versions.json`. Review copy in all six languages before publishing. This step never publishes downloads or updates the historical marketplace. The following catalog workflow is separate.
 
 The private project supplies a reviewed `public-input.json` containing component versions and catalog metadata. Run `npm run sync:project -- --input <file>` in an isolated copy and repeat with `--check` to verify the snapshot. The catalog only accepts draft entries with no package links or digests. Review translations and guides for each new extension. Pages rejects rehearsal snapshots. Release artifacts stay in the private repository.
 
@@ -69,7 +78,7 @@ The [v4 catalog](public/catalog/v4/plugins.json) listed one preview version per 
 | [vCenter Manager](https://rivetin.dev/#extension-vcenter) | `0.3.0-alpha.2` | `0.4.0-alpha.1` |
 | [Network Topology Editor](https://rivetin.dev/#extension-topology) | `0.2.0-alpha.23` | `0.4.0-alpha.1` |
 | [Ransomware Protection](https://rivetin.dev/#extension-ransomware) | `0.2.0-alpha.2` | `0.4.0-alpha.1` |
-| [Automated Inspection](https://rivetin.dev/#extension-inspection) | `0.2.0-alpha.2` | `0.4.0-alpha.1` |
+| [Automated Inspection](https://rivetin.dev/docs/plugins/auto-inspection.html) | `0.2.0-alpha.2` | `0.4.0-alpha.1` |
 | [Disk SMART](https://rivetin.dev/#extension-smart) | `0.3.0-alpha.2` | `0.4.0-alpha.1` |
 | [IPMI Redirection](https://rivetin.dev/#extension-ipmi) | `0.2.0-alpha.2` | `0.3.1-alpha.104` |
 | [Context Menu](https://rivetin.dev/#extension-context) | `0.6.0-alpha.2` | `0.3.1-alpha.104` |

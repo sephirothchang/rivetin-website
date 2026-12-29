@@ -11,8 +11,13 @@ const root = path.resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const files = (await readdir(root,{recursive:true})).filter(file => file.endsWith('.html')).map(file=>file.replaceAll('\\','/'));
 const documents = new Map(await Promise.all(files.map(async name => [name, await readFile(path.join(root, name), 'utf8')])));
 const project = JSON.parse(await readFile(new URL('../src/project-state.json',import.meta.url),'utf8'));
-const { extensionCopy, guideCopy } = await import('../src/extension-copy.mjs');
+const { extensionCopy, guideCopy, display } = await import('../src/extension-copy.mjs');
 const guideVersions = JSON.parse(await readFile(new URL('../src/guide-versions.json',import.meta.url),'utf8'));
+const {sync} = await import('./sync-prerelease.mjs');
+assert.equal(sync('check',display).changed,false,'Release and guide versions must match');
+const isCandidate=display.version.includes('-rc.');
+const stageLabel=isCandidate?'Pre-release':'Stable release';
+assert.deepEqual(new Set(extensionCopy.map(p=>p.id)),new Set(display.plugins.map(p=>p.id)));
 let checkedLinks = 0;
 const production = process.argv.includes('--production');
 const catalogState=await publicCatalogState(path.dirname(root));
@@ -209,8 +214,8 @@ for (const [name, html] of documents) {
   }
   assert.doesNotMatch(html, /(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.|D:\\|C:\\Users|api[_-]?key|Bearer\s+\S+|curl\s+https?)/iu, `${name}: private data or unverified install command`);
   if (name === 'index.html') {
-    assert.equal((html.match(/class="extension-row"/gu) || []).length, project.extensions.length, `${name}: extension catalog`);
-    assert.equal((html.match(/<dialog class="extension-dialog" /gu) || []).length, project.extensions.length, `${name}: extension details`);
+    assert.equal((html.match(/class="extension-row"/gu) || []).length, display.plugins.length, `${name}: extension catalog`);
+    assert.equal((html.match(/<dialog class="extension-dialog" /gu) || []).length, display.plugins.length, `${name}: extension details`);
     assert.ok(html.includes('id="downloads"'));
     const sections = ['class="hero container"', 'id="platform"', 'id="downloads"', 'id="extensions"',
       'id="get-started"', 'class="community-section container"', '<footer '];
@@ -224,9 +229,10 @@ for (const [name, html] of documents) {
     const intro = html.slice(html.indexOf('class="hero container"'),html.indexOf('id="platform"'));
     const components = html.slice(html.indexOf('id="downloads"'),html.indexOf('id="extensions"'));
     assert.match(intro,/A modular home for the tools that make your SmartX infrastructure easier to manage\./u);
-    assert.match(intro,/<i><\/i> Developer preview<\/span>/u);
-    assert.doesNotMatch(intro+components,/\b\d+\.\d+\.\d+\b|internal testing|unavailable/iu);
-    assert.ok(html.includes('Practical additions for everyday management.'));
+    assert.ok(intro.includes(`<span>${stageLabel}</span> <code>v${display.version}</code>`));
+    assert.equal(intro.includes(`<span>Latest stable</span> <code>v${project.frameworkVersion}</code>`),isCandidate);
+    assert.doesNotMatch(intro+components,/internal testing|unavailable/iu);
+    assert.ok(html.includes('<code>CloudTower 4.10.0</code>'));
     for (const id of ['installer','framework','lcm','runtime']) {
       assert.ok(components.includes('data-component="'+id+'"'), id+' component');
       assert.ok(components.includes('aria-controls="component-'+id+'"') && html.includes('id="component-'+id+'"'),id+' detail dialog');
@@ -237,7 +243,6 @@ for (const [name, html] of documents) {
     assert.ok(html.includes('<span>04</span><div><h3>Create your own plugin</h3>'));
     assert.equal((html.match(/class="feature-drawing"/gu) || []).length,6);
     assert.doesNotMatch(html,/motion-toggle|\/rivetin\/blob\//u);
-    assert.match(html,/class="preview-status"><i><\/i> Developer preview/u);
     assert.match(html, /Not affiliated with or endorsed by SmartX/u, `${name}: project attribution`);
   }
 }
@@ -265,7 +270,7 @@ for (const [key, message] of Object.entries(languageData.richMessages)) {
 for (const copy of extensionCopy) {
   const row=homepage.match(new RegExp(`<article class="extension-row" id="extension-${copy.key}"[\\s\\S]*?</article>`,'u'))?.[0];
   assert.ok(row?.includes(`class="badge enhancement-badge">${copy.enhancement}</span>`),`${copy.id}: functional area badge`);
-  assert.ok(row.includes('<span>Preview</span>'), copy.id + ': preview label');
+  assert.ok(row.includes(`<span>${stageLabel}</span>`), copy.id + ': preview label');
 }
 assert.equal(await readFile(path.join(root,'robots.txt'),'utf8'), production ? 'User-agent: *\nAllow: /\nSitemap: https://rivetin.dev/sitemap.xml\n' : 'User-agent: *\nDisallow: /\n');
 if (production) {
@@ -275,16 +280,13 @@ if (production) {
 }
 const previewCount=catalogState.v4Catalog.plugins.length;
 assert.ok(guide.includes('<code data-catalog-v4-count>'+previewCount+'</code>'),'Guide count must match the catalog');
-assert.ok(homepage.includes('All extensions <span>'+previewCount+'</span>'),'Library count must match the catalog');
+assert.ok(homepage.includes('All extensions <span>'+display.plugins.length+'</span>'),'Library count must match the release');
 for(const html of [homepage,guide]) {
   assert.ok(html.includes('href="/catalog/v4/plugins.json"') && html.includes('href="/catalog/v4/release.json"'));
   assert.doesNotMatch(html, /data-current-download|data-platform-download|<a\b[^>]*\sdownload[\s=>]/iu);
   assert.doesNotMatch(html,/data-catalog-v3-count|data-legacy-download|href="\/catalog\/plugins\.json"/u);
 }
 for(const extension of project.extensions) {
-  const copy=extensionCopy.find(item=>item.id===extension.id);
-  const dialog=homepage.match(new RegExp(`<dialog[^>]*id="detail-${copy.key}"[\\s\\S]*?</dialog>`,'u'))?.[0];
-  assert.ok(dialog);
   const selected=selectPluginReleases(extension.id,catalogState,project.frameworkVersion);
   assert.equal(selected.release, null);
   assert.equal(selected.currentRelease, null);
@@ -293,7 +295,15 @@ for(const extension of project.extensions) {
   assert.equal(selected.preview.sha256, null);
   assert.equal(selected.preview.version, extension.version);
   assert.deepEqual(selected.preview.compatibility, extension.compatibility);
+}
+for(const extension of display.plugins) {
+  const copy=extensionCopy.find(item=>item.id===extension.id);
+  const dialog=homepage.match(new RegExp(`<dialog[^>]*id="detail-${copy.key}"[\\s\\S]*?</dialog>`,'u'))?.[0];
+  assert.ok(dialog);
   assert.ok(dialog.includes('<code>' + extension.version + '</code>'));
+  assert.ok(dialog.includes('<code>'+extension.compatibility.frameworkMinVersion+'</code>'));
+  assert.ok(dialog.includes('<code>4.10.0</code>'));
+  assert.doesNotMatch(dialog,/4\.9\.0/u);
   assert.ok(dialog.includes(extension.id));
   const page = guidePath(extension.id);
   assert.ok(dialog.includes('href="/'+page+'"'),extension.id+' catalog guide link');
@@ -306,9 +316,12 @@ const currentGuide = id => guideVersions[id]?.compatibility.towerBuilds.includes
 const currentGuides = guideCopy.filter(({id})=>currentGuide(id)).map(({id})=>guidePath(id));
 assert.equal(currentGuides.length,Object.keys(guideVersions).filter(currentGuide).length);
 assert.ok(!currentGuides.includes(guidePath('rivetin-security-policy-converter')));
-assert.ok(homepage.includes('Rivetin 0.4.4 is in development.'));
+assert.ok(homepage.includes('Rivetin only supports CloudTower 4.10.0.'));
+assert.doesNotMatch(homepage,/id="(?:extension|detail)-(?:backup|policy|inspection)"/u);
+assert.ok(homepage.includes('id="detail-health"') && homepage.includes('id="detail-rivia"'));
+assert.equal(languageData.messages['Cluster Health'],'集群健康');
 const legacyDialog=homepage.match(/<dialog [^>]*id="detail-policy"[\s\S]*?<\/dialog>/u)?.[0];
-assert.equal(Boolean(legacyDialog),project.extensions.some(item=>item.id==='rivetin-security-policy-converter'));
+assert.equal(Boolean(legacyDialog),display.plugins.some(item=>item.id==='rivetin-security-policy-converter'));
 if (legacyDialog) assert.ok(legacyDialog.includes('This package is for earlier installations only.'));
 function guideLinks(fragment) {
   return [...fragment.matchAll(/href="\/(docs\/plugins\/[^"#]+\.html)"/gu)].map(match=>match[1]);
@@ -324,7 +337,7 @@ for (const page of ['guide.html',...pluginPages]) {
 for (const copy of guideCopy) {
   const page = guidePath(copy.id);
   const pluginHtml = documents.get(page);
-  const current = project.extensions.find(item=>item.id===copy.id);
+  const current = display.plugins.find(item=>item.id===copy.id);
   const {version,compatibility} = guideVersions[copy.id] ?? current ?? copy.preview;
   assert.equal(pluginHtml.includes('href="/#extension-'+copy.key+'"'), Boolean(current),page+' catalog link');
   assert.ok(pluginHtml.includes('<h1>'+copy.name+'</h1>'));
@@ -343,6 +356,16 @@ for (const copy of guideCopy) {
   assert.ok(pluginHtml.includes('data-translations="/assets/zh-CN.json?v='));
   if(production) assert.ok(pluginHtml.includes('href="https://rivetin.dev/'+page+'"'));
 }
+const coverage='Rivetin only supports CloudTower 4.10.0.';
+const notice=guide.match(/<div class="docs-notice">[\s\S]*?<p>([^<]*)<\/p>/u);
+assert.equal(notice?.[1],coverage,'The scope notice must contain only the supported CloudTower version');
+for(const language of languages.slice(1)) {
+  const pack=JSON.parse(await readFile(path.join(root,'assets',language+'.json'),'utf8'));
+  const sentence=pack.messages[coverage];
+  assert.ok(sentence && sentence.includes('Rivetin') && sentence.includes('CloudTower'),language);
+  assert.deepEqual(sentence.match(/\d+(?:\.\d+)*/gu),['4.10.0'],language);
+  if(language==='zh-CN')assert.equal(sentence,'Rivetin 仅适配 CloudTower 4.10.0。');
+}
 assert.ok(guide.includes('class="guides-tree"'));
 assert.ok(!guide.includes('status-table'),'Readers select plugins from the shared navigation');
 for(const id of ['release-status','compatibility','installation','extension-workflow','recovery','development']) {
@@ -355,8 +378,8 @@ assert.equal(project.schemaVersion, 2);
 assert.equal(project.publicInstallerAvailable, false);
 assert.equal(project.candidateRelease.currentDeployment,project.candidateRelease.status==='preview'?'test-environment':'unverified');
 assert.ok(['preview','private','rehearsal'].includes(project.candidateRelease.status));
-assert.ok(guide.includes('Downloads are currently unavailable.'));
-assert.ok(guide.includes('fresh installs, repairs and upgrades require CloudTower 4.10.0'));
+assert.ok(guide.includes('From the same GitHub release') && guide.includes('SHA256SUMS'));
+assert.ok(guide.includes('Fresh installs, repairs and upgrades require CloudTower 4.10.0'));
 assert.ok(guide.includes('On CloudTower 4.9, keep the existing installation'));
 assert.ok(guide.includes('--tower-build 4.10.0'));
 assert.doesNotMatch(guide,/--tower-build 4\.9|For CloudTower <code>4\.9\.0<\/code>, replace/u);
